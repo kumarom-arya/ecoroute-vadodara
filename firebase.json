@@ -1,0 +1,46 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/",
+        "destination": "/user-portal.html"
+      },
+      {
+        "source": "/admin",
+        "destination": "/municipal-dashboard.html"
+      },
+      {
+        "source": "/admin/**",
+        "destination": "/municipal-dashboard.html"
+      },
+      {
+        "source": "/driver",
+        "destination": "/driver-portal.html"
+      },
+      {
+        "source": "/driver/**",
+        "destination": "/driver-portal.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(html|htm)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      }
+    ]
+  }
+}

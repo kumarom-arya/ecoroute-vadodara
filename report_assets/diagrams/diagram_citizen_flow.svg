@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 560" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <filter id="sh2" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ar2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+
+  <rect x="30" y="15" width="890" height="42" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="475" y="42" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">Figure 3.2: Citizen Crowdsourced AI Vision &amp; Verification Workflow</text>
+
+  <!-- Step 1: User Auth & Landing -->
+  <rect x="30" y="80" width="165" height="110" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="112" y="105" font-size="12" font-weight="bold" fill="#065f46" text-anchor="middle">1. Citizen Sign-In</text>
+  <text x="112" y="125" font-size="10" fill="#334155" text-anchor="middle">Email / Password</text>
+  <text x="112" y="140" font-size="9.5" fill="#475569" text-anchor="middle">Auto-Profile Healing</text>
+  <text x="112" y="155" font-size="9.5" fill="#475569" text-anchor="middle">Role: 'citizen' verified</text>
+  <text x="112" y="172" font-size="9" font-weight="600" fill="#059669" text-anchor="middle">Session Persisted</text>
+
+  <path d="M 195 135 L 235 135" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 2: Bin Selection -->
+  <rect x="240" y="80" width="165" height="110" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="322" y="105" font-size="12" font-weight="bold" fill="#065f46" text-anchor="middle">2. Bin Selection</text>
+  <text x="322" y="125" font-size="10" fill="#334155" text-anchor="middle">Ward Catalog or</text>
+  <text x="322" y="140" font-size="10" fill="#334155" text-anchor="middle">Geolocation Proximity</text>
+  <text x="322" y="158" font-size="9.5" fill="#475569" text-anchor="middle">Selects Target Bin ID</text>
+  <text x="322" y="175" font-size="9" font-weight="600" fill="#059669" text-anchor="middle">e.g. Alkapuri Circle</text>
+
+  <path d="M 405 135 L 445 135" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 3: Photo Capture -->
+  <rect x="450" y="80" width="165" height="110" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="532" y="105" font-size="12" font-weight="bold" fill="#065f46" text-anchor="middle">3. Photo Capture</text>
+  <text x="532" y="125" font-size="10" fill="#334155" text-anchor="middle">HTML5 &lt;input type="file"&gt;</text>
+  <text x="532" y="140" font-size="10" fill="#334155" text-anchor="middle">Live Camera / Gallery</text>
+  <text x="532" y="158" font-size="9.5" fill="#475569" text-anchor="middle">Validates MIME format</text>
+  <text x="532" y="173" font-size="9" font-weight="600" fill="#059669" text-anchor="middle">Client preview</text>
+
+  <path d="M 615 135 L 655 135" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 4: Canvas Resize -->
+  <rect x="660" y="80" width="175" height="110" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="747" y="105" font-size="12" font-weight="bold" fill="#065f46" text-anchor="middle">4. Canvas Compression</text>
+  <text x="747" y="125" font-size="10" fill="#334155" text-anchor="middle">HTML5 Offscreen Canvas</text>
+  <text x="747" y="140" font-size="10" fill="#334155" text-anchor="middle">Max 400px Aspect Ratio</text>
+  <text x="747" y="156" font-size="9.5" fill="#047857" text-anchor="middle">JPEG 0.5 Quality</text>
+  <text x="747" y="173" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">Payload &lt; 30 KB Base64</text>
+
+  <!-- Downward arrow to Step 5 -->
+  <path d="M 747 190 L 747 240" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 5: In-Browser AI Inference -->
+  <rect x="640" y="245" width="215" height="125" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="747" y="270" font-size="12" font-weight="bold" fill="#1e40af" text-anchor="middle">5. In-Browser AI Vision (TF.js)</text>
+  <text x="747" y="290" font-size="10" fill="#334155" text-anchor="middle">MobileNet Convolutional Model</text>
+  <text x="747" y="306" font-size="10" fill="#334155" text-anchor="middle">Calculates Fill % (e.g. 92%)</text>
+  <text x="747" y="322" font-size="10" fill="#334155" text-anchor="middle">Confidence Gauge (96.4%)</text>
+  <text x="747" y="338" font-size="9.5" fill="#475569" text-anchor="middle">Critical Threshold Warning</text>
+  <text x="747" y="355" font-size="9" font-weight="bold" fill="#2563eb" text-anchor="middle">Zero Cloud GPU Latency</text>
+
+  <!-- Leftward arrow to Step 6 -->
+  <path d="M 640 307 L 595 307" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 6: Anti-Spam Validation -->
+  <rect x="380" y="245" width="210" height="125" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="485" y="270" font-size="12" font-weight="bold" fill="#92400e" text-anchor="middle">6. Anti-Spam / Quality Gate</text>
+  <text x="485" y="290" font-size="10" fill="#334155" text-anchor="middle">• Name verification requirement</text>
+  <text x="485" y="306" font-size="10" fill="#334155" text-anchor="middle">• Valid 10-digit phone syntax</text>
+  <text x="485" y="322" font-size="10" fill="#334155" text-anchor="middle">• Cooldown timestamp check</text>
+  <text x="485" y="338" font-size="10" fill="#334155" text-anchor="middle">• NaN / Bounds guard</text>
+  <text x="485" y="355" font-size="9" font-weight="bold" fill="#b45309" text-anchor="middle">Blocks Fraudulent Submissions</text>
+
+  <!-- Leftward arrow to Step 7 -->
+  <path d="M 380 307 L 335 307" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 7: Firestore Commit -->
+  <rect x="130" y="245" width="200" height="125" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="230" y="270" font-size="12" font-weight="bold" fill="#0f172a" text-anchor="middle">7. Firestore Atomic Write</text>
+  <text x="230" y="290" font-size="10" fill="#334155" text-anchor="middle">Writes to /reports/{id}</text>
+  <text x="230" y="306" font-size="10" fill="#334155" text-anchor="middle">Stores Base64, AI score, UID</text>
+  <text x="230" y="322" font-size="10" fill="#334155" text-anchor="middle">Security rules enforced</text>
+  <text x="230" y="338" font-size="9.5" fill="#475569" text-anchor="middle">Updates bin fill to citizen %</text>
+  <text x="230" y="355" font-size="9" font-weight="bold" fill="#059669" text-anchor="middle">Instant Broadcast to Ops</text>
+
+  <!-- Downward arrow to Step 8 -->
+  <path d="M 230 370 L 230 420" stroke="#0f766e" stroke-width="2" marker-end="url(#ar2)" fill="none"/>
+
+  <!-- Step 8: Closed Loop Notification -->
+  <rect x="100" y="425" width="750" height="100" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="475" y="450" font-size="13" font-weight="bold" fill="#065f46" text-anchor="middle">8. Instant Citizen Feedback &amp; Live Tracking</text>
+  <text x="475" y="472" font-size="10.5" fill="#334155" text-anchor="middle">Citizen receives instant toast confirmation: "Report submitted — thank you!"</text>
+  <text x="475" y="490" font-size="10.5" fill="#334155" text-anchor="middle">When municipal driver collects bin, real-time notification pushes to citizen feed: "Bin Cleared: Ramesh Patel (Driver 1) emptied bin with photo proof"</text>
+  <text x="475" y="508" font-size="10" font-weight="600" fill="#059669" text-anchor="middle">Complete Citizen Transparency &amp; Community Engagement Lifecycle</text>
+</svg>

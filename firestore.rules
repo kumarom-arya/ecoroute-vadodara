@@ -1,0 +1,71 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return isAuthenticated() && getUserData().role == 'staff';
+    }
+
+    function isStaffOrDriver() {
+      return isAuthenticated() && (getUserData().role in ['staff', 'driver']);
+    }
+
+    // 1. Users collection
+    // User can read and write their own document; staff can read all users
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isStaff());
+      allow create, update: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 2. Reports collection
+    // Authenticated citizens can create reports; all authenticated users can read.
+    // Only staff or drivers can update reports (e.g. verify, flag as spam). Citizens cannot edit after creation.
+    match /reports/{reportId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.fill is number
+        && request.resource.data.fill >= 0
+        && request.resource.data.fill <= 100;
+      allow update: if isStaffOrDriver();
+      allow delete: if isStaff();
+    }
+
+    // 3. Bins collection
+    // Any authenticated user can read; only staff and drivers can write (update collection proof, fill level, etc.)
+    // Citizens CANNOT write directly to bins.
+    match /bins/{binId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaffOrDriver();
+    }
+
+    // 4. Notifications collection
+    // A citizen can read only notifications addressed to them.
+    // Only drivers or staff can create notifications (when a bin is marked as collected).
+    // The recipient citizen can update their own notification (strictly to mark read: true).
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isStaff());
+      allow create: if isStaffOrDriver();
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isStaff();
+    }
+
+    // 5. Collection logs collection
+    match /collection_logs/{logId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaffOrDriver();
+    }
+  }
+}

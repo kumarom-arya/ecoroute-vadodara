@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EcoRoute AI — Waste Management Platform</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ╔══════════════════════════════════╗
+   ║         DESIGN TOKENS            ║
+   ╚══════════════════════════════════╝ */
+:root {
+  --bg:        #F2F5F2;
+  --surface:   #FFFFFF;
+  --sidebar:   #101A10;
+  --sidebar2:  #182418;
+  --border:    #E2EAE2;
+  --border2:   #D0DDD0;
+  --text:      #182418;
+  --text2:     #4A5E4A;
+  --muted:     #8A9E8A;
+  --green:     #16A34A;
+  --green-bg:  #DCFCE7;
+  --green-dim: #BBF7D0;
+  --lime:      #4ADE80;
+  --amber:     #D97706;
+  --amber-bg:  #FEF3C7;
+  --red:       #DC2626;
+  --red-bg:    #FEE2E2;
+  --blue:      #0369A1;
+  --blue-bg:   #E0F2FE;
+  --sans:      'Outfit', sans-serif;
+  --mono:      'JetBrains Mono', monospace;
+  --radius:    10px;
+  --shadow:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
+  --sidebar-w: 232px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+/* ╔══════════════════════════════════╗
+   ║           LAYOUT                 ║
+   ╚══════════════════════════════════╝ */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: var(--sidebar-w); background: var(--sidebar);
+  display: flex; flex-direction: column;
+  flex-shrink: 0; position: relative; z-index: 100;
+}
+.sidebar-logo {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.logo-mark {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 34px; height: 34px; background: var(--green);
+  border-radius: 8px; display: flex; align-items: center;
+  justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.logo-name { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: -.2px; }
+.logo-tag  { font-size: 10px; color: rgba(255,255,255,.4); font-family: var(--mono); margin-top: 1px; }
+
+.nav-group { padding: 12px 10px 4px; }
+.nav-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,.25); letter-spacing: .08em; text-transform: uppercase; padding: 0 8px; margin-bottom: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 7px; cursor: pointer;
+  color: rgba(255,255,255,.55); font-size: 13.5px; font-weight: 500;
+  transition: all .15s; margin-bottom: 1px; position: relative;
+  user-select: none;
+}
+.nav-item:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.85); }
+.nav-item.active { background: var(--green); color: #fff; }
+.nav-item.active:hover { background: #15803D; }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; background: var(--red);
+  color: #fff; font-size: 10px; font-weight: 700;
+  padding: 1px 6px; border-radius: 10px; font-family: var(--mono);
+}
+.nav-item.active .nav-badge { background: rgba(0,0,0,.25); }
+
+.sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,.06);
+  padding: 14px 18px;
+}
+.system-status { display: flex; align-items: center; gap: 8px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 6px rgba(74,222,128,.6); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.status-text { font-size: 11.5px; color: rgba(255,255,255,.45); }
+.status-text b { color: rgba(255,255,255,.75); }
+
+/* ── Main ── */
+.main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+/* ── Topbar ── */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 24px; height: 58px; display: flex; align-items: center;
+  gap: 16px; flex-shrink: 0;
+}
+.topbar-title { font-size: 17px; font-weight: 600; color: var(--text); }
+.topbar-sub { font-size: 12px; color: var(--muted); margin-top: 1px; font-family: var(--mono); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 7px;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: all .15s; border: 1.5px solid; white-space: nowrap;
+}
+.topbar-btn:hover { transform: translateY(-1px); }
+.btn-green  { background: var(--green); border-color: var(--green); color: #fff; }
+.btn-green:hover { background: #15803D; border-color: #15803D; }
+.btn-outline{ background: transparent; border-color: var(--border2); color: var(--text2); }
+.btn-outline:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+.btn-amber  { background: transparent; border-color: #FCD34D; color: var(--amber); }
+.btn-amber:hover { background: var(--amber-bg); }
+.notif-btn {
+  width: 36px; height: 36px; border-radius: 8px; border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; background: transparent; position: relative;
+  transition: all .15s; color: var(--text2);
+}
+.notif-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+.notif-pip {
+  position: absolute; top: 4px; right: 4px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red); border: 2px solid var(--surface);
+}
+.page-content { flex: 1; overflow-y: auto; padding: 24px; }
+.page-content.no-pad { padding: 0; }
+
+/* ╔══════════════════════════════════╗
+   ║         SHARED COMPONENTS        ║
+   ╚══════════════════════════════════╝ */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-header { padding: 16px 20px 0; display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.card-sub   { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.card-body  { padding: 16px 20px; }
+
+/* KPI Cards */
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px;
+  box-shadow: var(--shadow); position: relative; overflow: hidden;
+}
+.kpi-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; background: var(--accent-c, var(--green));
+}
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.kpi-value { font-size: 30px; font-weight: 700; font-family: var(--mono); margin: 6px 0 2px; color: var(--text); }
+.kpi-delta { font-size: 11.5px; font-family: var(--mono); }
+.kpi-delta.up   { color: var(--green); }
+.kpi-delta.down { color: var(--red); }
+.kpi-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 28px; opacity: .12; }
+
+/* Badges / Tags */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 5px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge-green  { background: var(--green-bg);  color: #15803D; }
+.badge-amber  { background: var(--amber-bg);  color: var(--amber); }
+.badge-red    { background: var(--red-bg);    color: var(--red); }
+.badge-blue   { background: var(--blue-bg);   color: var(--blue); }
+.badge-grey   { background: #F1F5F1; color: var(--muted); border: 1px solid var(--border); }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .07em;
+  padding: 10px 16px; text-align: left;
+  border-bottom: 1.5px solid var(--border); background: #FAFCFA;
+  white-space: nowrap;
+}
+.data-table th:first-child { border-radius: 8px 0 0 0; }
+.data-table th:last-child  { border-radius: 0 8px 0 0; }
+.data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #FAFCFA; }
+.mono { font-family: var(--mono); }
+
+/* Fill bar */
+.fill-wrap { display: flex; align-items: center; gap: 8px; }
+.fill-track { height: 6px; border-radius: 3px; background: var(--border); flex: 1; min-width: 60px; }
+.fill-bar   { height: 6px; border-radius: 3px; transition: width .5s ease; }
+.fill-num   { font-family: var(--mono); font-size: 12px; font-weight: 600; width: 36px; text-align: right; }
+
+/* Buttons general */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 7px; font-family: var(--sans);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all .15s; border: 1.5px solid;
+}
+.btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 6px; }
+.btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
+.btn-primary:hover { background: #15803D; border-color: #15803D; }
+.btn-secondary { background: transparent; border-color: var(--border2); color: var(--text2); }
+.btn-secondary:hover { border-color: var(--green); color: var(--green); }
+.btn-danger { background: transparent; border-color: #FCA5A5; color: var(--red); }
+.btn-danger:hover { background: var(--red-bg); }
+
+/* Alert banner */
+.alert-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 16px; border-radius: 8px; margin-bottom: 8px;
+  border: 1px solid; animation: fadeIn .3s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+.alert-red    { background: var(--red-bg);   border-color: #FCA5A5; }
+.alert-amber  { background: var(--amber-bg); border-color: #FCD34D; }
+.alert-green  { background: var(--green-bg); border-color: var(--green-dim); }
+.alert-icon   { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.alert-text b { font-weight: 600; font-size: 13px; }
+.alert-text p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.alert-time   { margin-left: auto; font-size: 10.5px; color: var(--muted); font-family: var(--mono); white-space: nowrap; padding-left: 12px; }
+
+/* Form inputs */
+.form-group  { margin-bottom: 14px; }
+.form-label  { font-size: 12px; font-weight: 600; color: var(--text2); display: block; margin-bottom: 6px; }
+.form-input  {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border2);
+  border-radius: 7px; font-family: var(--sans); font-size: 13.5px;
+  color: var(--text); background: var(--surface);
+  transition: border-color .15s; outline: none;
+}
+.form-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(22,163,74,.1); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  backdrop-filter: blur(3px); z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: var(--surface); border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.18); width: 480px; max-width: 90vw;
+  transform: scale(.95) translateY(8px); transition: transform .2s;
+}
+.modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
+.modal-head {
+  padding: 20px 24px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-head h3 { font-size: 16px; font-weight: 700; }
+.modal-close {
+  width: 28px; height: 28px; border-radius: 6px; border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--muted); transition: all .15s;
+}
+.modal-close:hover { border-color: var(--red); color: var(--red); }
+.modal-body { padding: 20px 24px; }
+.modal-foot { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  background: var(--sidebar); color: #fff; border-radius: 10px;
+  padding: 12px 18px; font-size: 13px; max-width: 300px;
+  box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
+  transition: all .25s; transform: translateY(8px);
+  display: flex; align-items: center; gap: 10px;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast .t-icon { font-size: 16px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* ╔══════════════════════════════════╗
+   ║           VIEWS                  ║
+   ╚══════════════════════════════════╝ */
+.view { display: none; height: 100%; }
+.view.active { display: flex; flex-direction: column; }
+
+/* ── Dashboard ── */
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 16px; margin-bottom: 16px; }
+.dash-wide { grid-column: 1 / -1; }
+.dash-2col { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+.alerts-list { max-height: 240px; overflow-y: auto; }
+.activity-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.activity-info { flex: 1; font-size: 12.5px; }
+.activity-time { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+/* ── Map View ── */
+.map-wrapper { display: flex; height: 100%; }
+#map { flex: 1; }
+.map-sidebar {
+  width: 300px; background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.map-panel { padding: 16px; border-bottom: 1px solid var(--border); }
+.map-panel-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 12px; }
+.map-filter-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; border-radius: 7px; border: 1.5px solid var(--border2);
+  cursor: pointer; font-size: 12.5px; font-weight: 500; background: transparent;
+  color: var(--text2); transition: all .15s; width: 100%; margin-bottom: 6px;
+}
+.map-filter-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+.map-filter-btn.active { border-color: var(--green); background: var(--green-bg); color: #15803D; }
+.map-filter-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.map-bins-scroll { flex: 1; overflow-y: auto; padding: 12px; }
+.mbin-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer;
+  transition: background .15s; margin-bottom: 4px;
+}
+.mbin-item:hover { background: var(--bg); }
+.mbin-id { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.mbin-info { flex: 1; min-width: 0; }
+.mbin-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbin-fill { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.map-controls-bar {
+  position: absolute; top: 16px; left: 16px; z-index: 500;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.map-ctrl-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px;
+  box-shadow: var(--shadow-md); min-width: 200px;
+}
+.ctrl-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; }
+.ctrl-row:last-child { margin-bottom: 0; }
+.ctrl-label { font-weight: 600; color: var(--text2); }
+.ctrl-val   { font-family: var(--mono); font-weight: 600; color: var(--amber); }
+.slider { width: 100%; accent-color: var(--amber); cursor: pointer; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text2); margin-bottom: 5px; }
+.legend-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Analytics ── */
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.chart-container { position: relative; height: 240px; }
+.analytics-stat { text-align: center; padding: 10px 0; }
+.analytics-stat-val { font-size: 24px; font-weight: 700; font-family: var(--mono); }
+.analytics-stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── Route View ── */
+.route-layout { display: grid; grid-template-columns: 1fr 320px; gap: 16px; height: 100%; }
+.route-map-wrap { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+#routeMap { width: 100%; height: 100%; }
+.route-sidebar { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.route-step-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 14px; border-radius: 8px;
+  border: 1.5px solid var(--border); background: var(--surface);
+  transition: border-color .15s;
+}
+.route-step-item.active-step { border-color: var(--green); background: var(--green-bg); }
+.step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.step-body { flex: 1; }
+.step-name { font-size: 13px; font-weight: 600; }
+.step-meta { font-size: 11.5px; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+.connector { width: 2px; height: 20px; background: var(--border); margin-left: 28px; }
+
+/* Chips */
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 500; }
+
+/* ── Collection Log ── */
+.log-filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.log-filter {
+  padding: 5px 14px; border-radius: 20px; font-size: 12px;
+  font-weight: 600; cursor: pointer; border: 1.5px solid var(--border2);
+  background: transparent; color: var(--text2); transition: all .15s;
+}
+.log-filter.active { background: var(--green); border-color: var(--green); color: #fff; }
+.log-filter:hover:not(.active) { border-color: var(--green); color: var(--green); }
+
+/* Misc */
+.section-divider { height: 1px; background: var(--border); margin: 16px 0; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-state .e-icon { font-size: 36px; margin-bottom: 10px; opacity: .5; }
+.empty-state p { font-size: 13px; }
+.page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+.page-desc  { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+/* ── Citizen Reports View ── */
+.reports-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.report-card {
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  transition: all .2s; position: relative;
+}
+.report-card:hover { border-color: var(--border2); box-shadow: var(--shadow-md); }
+.report-card.is-flagged {
+  opacity: 0.65; border-color: #FCA5A5; background: #FFF5F5; border-style: dashed;
+}
+.report-card.is-verified { border-color: var(--green-dim); }
+.report-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.report-bin-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.report-body { display: flex; gap: 14px; }
+.report-thumb-wrap {
+  width: 96px; height: 96px; border-radius: 8px; overflow: hidden; background: #0F172A;
+  flex-shrink: 0; cursor: pointer; position: relative; border: 1.5px solid var(--border);
+}
+.report-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.report-thumb-wrap:hover img { transform: scale(1.08); }
+.report-thumb-badge {
+  position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.65);
+  color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 5px; border-radius: 4px; pointer-events: none;
+}
+.report-details { flex: 1; display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; }
+.report-detail-row { display: flex; align-items: center; gap: 6px; color: var(--text2); margin-bottom: 4px; }
+.report-detail-row b { color: var(--text); }
+.report-actions { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.btn-verify { background: var(--green-bg); border-color: var(--green-dim); color: #15803D; flex: 1; justify-content: center; }
+.btn-verify:hover:not(:disabled) { background: var(--green); color: #fff; }
+.btn-verify:disabled { opacity: .6; cursor: default; }
+.btn-flag { background: var(--red-bg); border-color: #FCA5A5; color: var(--red); flex: 1; justify-content: center; }
+.btn-flag:hover:not(:disabled) { background: var(--red); color: #fff; }
+.btn-flag:disabled { opacity: .6; cursor: default; }
+
+/* Lightbox Modal */
+.lightbox-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);
+  z-index: 100000; display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.lightbox-modal.show { display: flex; }
+.lightbox-content {
+  background: var(--surface); border-radius: 14px; overflow: hidden; max-width: 580px; width: 100%;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.5); border: 1px solid var(--border); animation: fadeIn .2s ease;
+}
+.lightbox-img-wrap { background: #000; max-height: 440px; display: flex; align-items: center; justify-content: center; }
+.lightbox-img-wrap img { width: 100%; max-height: 440px; object-fit: contain; }
+
+/* ── Login Overlay ── */
+#login-screen {
+  position: fixed; inset: 0;
+  background: #0d140d;
+  background-image: radial-gradient(ellipse at 50% 25%, rgba(22,163,74,0.18), transparent 70%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 99999;
+  font-family: var(--sans);
+}
+.login-card {
+  width: 420px; max-width: 92vw;
+  background: var(--sidebar);
+  border: 1.5px solid rgba(255,255,255,.12);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.6);
+  padding: 32px 28px;
+  position: relative; overflow: hidden;
+}
+.login-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; background: var(--green);
+}
+.login-input {
+  width: 100%; padding: 11px 14px;
+  border: 1.5px solid rgba(255,255,255,.14);
+  border-radius: 8px;
+  background: rgba(255,255,255,.05);
+  color: #fff; font-family: var(--sans); font-size: 13.5px;
+  outline: none; transition: all .15s;
+}
+.login-input:focus {
+  border-color: var(--green);
+  background: rgba(255,255,255,.08);
+  box-shadow: 0 0 0 3px rgba(22,163,74,.18);
+}
+.login-label {
+  display: block; font-size: 11px; font-weight: 600;
+  color: rgba(255,255,255,.6); text-transform: uppercase;
+  letter-spacing: .06em; margin-bottom: 6px;
+}
+.login-err {
+  display: none; padding: 10px 14px; border-radius: 8px;
+  background: rgba(220,38,38,.16); border: 1px solid rgba(252,165,165,.3);
+  color: #FCA5A5; font-size: 12px; margin-bottom: 16px;
+}
+
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3,1fr); } }
+@media (max-width: 800px)  { .sidebar { display: none; } .dash-grid, .analytics-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN OVERLAY ══════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div class="logo-icon" style="width:40px;height:40px;font-size:20px">🌿</div>
+      <div>
+        <div style="font-size:18px;font-weight:700;color:#fff;letter-spacing:-.2px">EcoRoute AI</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);font-family:var(--mono);margin-top:2px">VMC Municipal Portal · Staff Access</div>
+      </div>
+    </div>
+    <div style="margin-bottom:22px">
+      <div style="font-size:15px;font-weight:700;color:#fff">Municipal Staff Sign In</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:3px">Sign in to access route planning, AI cycle detection, and live bin telemetry.</div>
+    </div>
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div style="margin-bottom:14px">
+        <label class="login-label" for="login-email">Email Address</label>
+        <input type="email" id="login-email" class="login-input" required value="admin@vmc-demo.com" placeholder="name@vmc-demo.com">
+      </div>
+      <div style="margin-bottom:18px">
+        <label class="login-label" for="login-password">Password</label>
+        <input type="password" id="login-password" class="login-input" required placeholder="••••••••">
+      </div>
+      <div id="login-error" class="login-err"></div>
+      <button type="submit" id="login-submit-btn" class="btn btn-green" style="width:100%;justify-content:center;padding:11px;font-size:14px;font-weight:600">
+        🔐 Sign In to Dashboard
+      </button>
+    </form>
+    <div style="margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:11px;color:rgba(255,255,255,.35)">Vadodara Municipal Corp</span>
+      <span style="font-size:11px;color:rgba(255,255,255,.35);font-family:var(--mono)">Firebase Auth v10</span>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">🌿</div>
+      <div>
+        <div class="logo-name">EcoRoute AI</div>
+        <div class="logo-tag">v2.1 · VMC Municipal Portal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" data-view="dashboard" onclick="switchView('dashboard',this)">
+      <span class="nav-icon">⊞</span> Dashboard
+    </div>
+    <div class="nav-item" data-view="map" onclick="switchView('map',this)">
+      <span class="nav-icon">◉</span> Live Map
+    </div>
+    <div class="nav-item" data-view="analytics" onclick="switchView('analytics',this)">
+      <span class="nav-icon">▦</span> Analytics
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Operations</div>
+    <div class="nav-item" data-view="bins" onclick="switchView('bins',this)">
+      <span class="nav-icon">◱</span> Bin Manager
+    </div>
+    <div class="nav-item" data-view="reports" onclick="switchView('reports',this)">
+      <span class="nav-icon">📷</span> Citizen Reports
+      <span class="nav-badge" id="reports-badge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" data-view="routes" onclick="switchView('routes',this)">
+      <span class="nav-icon">◌</span> Route Planner
+    </div>
+    <div class="nav-item" data-view="log" onclick="switchView('log',this)">
+      <span class="nav-icon">≡</span> Collection Log
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">System</div>
+    <div class="nav-item" data-view="settings" onclick="switchView('settings',this)">
+      <span class="nav-icon">⚙</span> Settings
+    </div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;flex-shrink:0">👤</div>
+      <div style="overflow:hidden;flex:1">
+        <div style="font-size:12px;font-weight:600;color:#fff;white-space:nowrap;text-overflow:ellipsis;overflow:hidden" id="staff-user-email">admin@vmc-demo.com</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.4)">VMC Staff</div>
+      </div>
+      <button id="logout-btn" title="Log out" onclick="handleLogout()" style="background:rgba(220,38,38,.12);border:1px solid rgba(252,165,165,.25);color:#FCA5A5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .15s">
+        🚪 Log out
+      </button>
+    </div>
+    <div class="system-status">
+      <div class="status-dot"></div>
+      <div class="status-text"><b>All systems</b> operational</div>
+    </div>
+    <div style="font-size:10.5px;color:rgba(255,255,255,.25);margin-top:6px;font-family:var(--mono)" id="clock-display"></div>
+  </div>
+</aside>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main-area">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-sub" id="topbar-sub">EcoRoute AI · Vadodara Municipal Corporation</div>
+    </div>
+    <div class="topbar-right">
+      <button class="topbar-btn btn-outline" onclick="runSimulation()">⚡ Simulate Fill</button>
+      <button class="topbar-btn btn-outline" onclick="runAI()">🧠 Run AI</button>
+      <button class="topbar-btn btn-green"   onclick="optimizeRoute()">🗺 Optimize Route</button>
+      <div class="notif-btn" onclick="switchView('dashboard',document.querySelector('[data-view=dashboard]'))" title="Alerts">
+        🔔
+        <div class="notif-pip" id="notif-pip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ DASHBOARD VIEW ══════════════ -->
+  <div id="view-dashboard" class="view active">
+    <div class="page-content">
+
+      <!-- KPI Row -->
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <!-- Row 1 -->
+      <div class="dash-grid">
+
+        <!-- Alerts -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">🚨 Active Alerts</div><div class="card-sub" id="alert-count-label">—</div></div>
+          </div>
+          <div class="card-body">
+            <div class="alerts-list" id="alerts-list"></div>
+          </div>
+        </div>
+
+        <!-- Fill Distribution Donut -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Fill Distribution</div><div class="card-sub">All 12 bins · live</div></div>
+          </div>
+          <div class="card-body" style="display:flex;align-items:center;gap:20px">
+            <div style="width:140px;height:140px;flex-shrink:0"><canvas id="donutChart"></canvas></div>
+            <div id="donut-legend" style="flex:1"></div>
+          </div>
+        </div>
+
+        <!-- Efficiency Score -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚡ System Efficiency</div></div>
+          <div class="card-body">
+            <div id="efficiency-panel"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Row 2 -->
+      <div class="dash-2col">
+        <!-- Fill Levels Bar Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Current Fill Levels</div><div class="card-sub">All bins · threshold line shown</div></div>
+          </div>
+          <div class="card-body"><div class="chart-container"><canvas id="fillBarChart"></canvas></div></div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Activity</div></div>
+          <div class="card-body"><div id="activity-log"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════ MAP VIEW ══════════════ -->
+  <div id="view-map" class="view">
+    <div class="map-wrapper" style="position:relative">
+      <div id="map"></div>
+
+      <!-- Floating controls -->
+      <div class="map-controls-bar">
+        <div class="map-ctrl-card">
+          <div class="ctrl-row" style="margin-bottom:10px">
+            <span class="ctrl-label">Pickup Threshold</span>
+            <span class="ctrl-val" id="map-thresh-val">70%</span>
+          </div>
+          <input type="range" class="slider" id="map-threshold" min="40" max="90" value="70" oninput="updateThreshold(this.value)">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+            <span>40%</span><span>65%</span><span>90%</span>
+          </div>
+        </div>
+        <div class="map-ctrl-card">
+          <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Legend</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#15803D"></div>OK (< threshold)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#D97706"></div>High (≥ threshold)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#DC2626"></div>Critical (≥ 80%)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#0369A1"></div>Depot</div>
+        </div>
+      </div>
+
+      <!-- Map sidebar -->
+      <div class="map-sidebar">
+        <div class="map-panel">
+          <div class="map-panel-title">Filter Bins</div>
+          <button class="map-filter-btn active" id="filter-all" onclick="setMapFilter('all',this)">
+            <div class="map-filter-dot" style="background:#8A9E8A"></div>All Bins
+            <span class="badge badge-grey" style="margin-left:auto" id="f-all-count">12</span>
+          </button>
+          <button class="map-filter-btn" id="filter-critical" onclick="setMapFilter('critical',this)">
+            <div class="map-filter-dot" style="background:#DC2626"></div>Critical ≥80%
+            <span class="badge badge-red" style="margin-left:auto" id="f-crit-count">0</span>
+          </button>
+          <button class="map-filter-btn" id="filter-high" onclick="setMapFilter('high',this)">
+            <div class="map-filter-dot" style="background:#D97706"></div>High ≥ threshold
+            <span class="badge badge-amber" style="margin-left:auto" id="f-high-count">0</span>
+          </button>
+          <button class="map-filter-btn" id="filter-ok" onclick="setMapFilter('ok',this)">
+            <div class="map-filter-dot" style="background:#15803D"></div>OK bins
+            <span class="badge badge-green" style="margin-left:auto" id="f-ok-count">0</span>
+          </button>
+        </div>
+        <div class="map-panel-title" style="padding:14px 16px 0">Bin List</div>
+        <div class="map-bins-scroll" id="map-bin-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ ANALYTICS VIEW ══════════════ -->
+  <div id="view-analytics" class="view">
+    <div class="page-content">
+      <div style="margin-bottom:20px">
+        <div class="page-title">Analytics</div>
+        <div class="page-desc">Fill trends, prediction accuracy, and collection efficiency insights</div>
+      </div>
+
+      <!-- Stats row -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px" id="analytics-kpis"></div>
+
+      <div class="analytics-grid">
+        <!-- Fill Trend Line Chart -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Fill Level History (Top 5 Bins)</div></div>
+          <div class="card-body"><div class="chart-container"><canvas id="trendChart"></canvas></div></div>
+        </div>
+
+        <!-- AI Prediction vs Actual -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">AI Prediction Accuracy</div></div>
+          <div class="card-body"><div class="chart-container"><canvas id="predChart"></canvas></div></div>
+        </div>
+
+        <!-- Fuel Savings -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Estimated Fuel Savings</div></div>
+          <div class="card-body"><div class="chart-container"><canvas id="fuelChart"></canvas></div></div>
+        </div>
+
+        <!-- Collection Efficiency -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Collection Efficiency Score</div></div>
+          <div class="card-body" id="eff-breakdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ BIN MANAGER VIEW ══════════════ -->
+  <div id="view-bins" class="view">
+    <div class="page-content">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div>
+          <div class="page-title">Bin Manager</div>
+          <div class="page-desc">Monitor, add, and manage all waste collection bins</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddBinModal()">+ Add New Bin</button>
+      </div>
+
+      <!-- Search + filter bar -->
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+        <input type="text" class="form-input" style="max-width:260px" placeholder="🔍  Search bins…" id="bin-search" oninput="renderBinTable()">
+        <select class="form-input" style="max-width:160px" id="bin-status-filter" onchange="renderBinTable()">
+          <option value="all">All Status</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="ok">OK</option>
+        </select>
+      </div>
+
+      <div class="card" style="overflow:hidden">
+        <table class="data-table" id="bin-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ CITIZEN REPORTS VIEW ══════════════ -->
+  <div id="view-reports" class="view">
+    <div class="page-content">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="page-title">Citizen Reports & Photo Verification</div>
+          <div class="page-desc">Audit incoming photo submissions, verify genuine fills, and flag prank reports to protect AI routing</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="badge badge-grey" id="reports-total-badge">Total: 0</span>
+          <span class="badge badge-green" id="reports-verified-badge">Verified: 0</span>
+          <span class="badge badge-red" id="reports-flagged-badge">Flagged: 0</span>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;flex:1">
+          <input type="text" class="form-input" style="max-width:280px" placeholder="🔍  Search bin, reporter, phone…" id="reports-search" oninput="renderCitizenReports()">
+          <div class="log-filter-bar" style="margin-bottom:0">
+            <button class="log-filter active" data-filter="all" onclick="setReportsFilter('all', this)">All</button>
+            <button class="log-filter" data-filter="pending" onclick="setReportsFilter('pending', this)">Pending</button>
+            <button class="log-filter" data-filter="verified" onclick="setReportsFilter('verified', this)">Verified</button>
+            <button class="log-filter" data-filter="flagged" onclick="setReportsFilter('flagged', this)">Flagged</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="reports-container" class="reports-grid"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ ROUTE PLANNER VIEW ══════════════ -->
+  <div id="view-routes" class="view">
+    <div class="page-content" style="display:flex;flex-direction:column;height:100%;padding:0">
+      <!-- Route header bar -->
+      <div style="padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0">
+        <div style="flex:1">
+          <div class="page-title" style="font-size:17px">Route Planner</div>
+          <div class="page-desc" style="font-size:12px" id="route-summary-text">AI selects bins that are over threshold OR due by their learned refill cycle.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div id="route-stat-chips" style="display:flex;gap:6px"></div>
+          <button class="btn btn-primary" onclick="optimizeRoute()">🧠 Generate Tomorrow's Route</button>
+          <button class="btn btn-secondary" onclick="clearRoute()">✕ Clear</button>
+          <button class="btn btn-secondary" onclick="exportRoute()">↓ Export</button>
+        </div>
+      </div>
+      <div style="flex:1;padding:16px;overflow:hidden">
+        <div class="route-layout" style="height:100%">
+          <div class="route-map-wrap"><div id="routeMap" style="height:100%;min-height:400px"></div></div>
+          <div class="route-sidebar" id="route-steps-panel">
+            <div class="empty-state"><div class="e-icon">🗺</div><p>Click "Generate Route" to plan today's optimized collection path.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ COLLECTION LOG VIEW ══════════════ -->
+  <div id="view-log" class="view">
+    <div class="page-content">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div>
+          <div class="page-title">Collection Log</div>
+          <div class="page-desc">History of completed collection runs and driver reports</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="exportLog()">↓ Export CSV</button>
+      </div>
+      <div class="log-filter-bar">
+        <button class="log-filter active" onclick="filterLog('all',this)">All</button>
+        <button class="log-filter" onclick="filterLog('completed',this)">Completed</button>
+        <button class="log-filter" onclick="filterLog('partial',this)">Partial</button>
+        <button class="log-filter" onclick="filterLog('alert',this)">Alert</button>
+      </div>
+      <div class="card" style="overflow:hidden;margin-bottom:24px"><table class="data-table" id="log-table"></table></div>
+
+      <div style="margin-top:28px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-weight:700;font-size:15px;color:var(--text)">Verified Driver Collection Proofs</div>
+          <div style="font-size:12px;color:var(--muted)">Live photographic proof submitted by field drivers upon bin clearance</div>
+        </div>
+        <span class="badge badge-green" id="driver-proofs-count">0 verified</span>
+      </div>
+      <div class="card" style="overflow:hidden"><table class="data-table" id="driver-proofs-table"></table></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ SETTINGS VIEW ══════════════ -->
+  <div id="view-settings" class="view">
+    <div class="page-content">
+      <div style="max-width:600px">
+        <div class="page-title" style="margin-bottom:4px">Settings</div>
+        <div class="page-desc" style="margin-bottom:24px">Configure thresholds, vehicle parameters, and AI model settings</div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><div class="card-title">Collection Thresholds</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Pickup Threshold (%)</label>
+              <input type="range" class="slider" id="setting-threshold" min="40" max="90" value="70" oninput="document.getElementById('s-thresh-val').textContent=this.value+'%';updateThreshold(this.value)">
+              <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--muted)">
+                <span>40%</span><span id="s-thresh-val" style="font-family:var(--mono);font-weight:700;color:var(--amber)">70%</span><span>90%</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Critical Alert Threshold (%)</label>
+              <input type="number" class="form-input" value="80" min="50" max="100" id="crit-thresh">
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><div class="card-title">Vehicle Parameters</div></div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Average Speed (km/h)</label>
+                <input type="number" class="form-input" value="30" id="vehicle-speed" min="10" max="80">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Fuel Cost (₹/km)</label>
+                <input type="number" class="form-input" value="8" id="fuel-cost" min="1" max="30">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Truck Capacity (bins)</label>
+                <input type="number" class="form-input" value="15" id="truck-capacity" min="5" max="30">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Stop Time (min/bin)</label>
+                <input type="number" class="form-input" value="5" id="stop-time" min="1" max="20">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><div class="card-title">AI Model Configuration</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Prediction Horizon (steps ahead)</label>
+              <input type="number" class="form-input" value="1" id="pred-horizon" min="1" max="5">
+            </div>
+            <div class="form-group">
+              <label class="form-label">History Window (data points)</label>
+              <input type="number" class="form-input" value="5" id="history-window" min="3" max="10">
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 0">
+              <input type="checkbox" id="auto-predict" checked style="accent-color:var(--green);width:16px;height:16px">
+              <label for="auto-predict" style="font-size:13.5px;cursor:pointer">Auto-run AI prediction after each simulation</label>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.main-area -->
+</div><!-- /.app -->
+
+<!-- ADD BIN MODAL -->
+<div class="modal-overlay" id="add-bin-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Add New Bin</h3>
+      <div class="modal-close" onclick="closeModal('add-bin-modal')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Location Name *</label><input class="form-input" id="new-name" placeholder="e.g. Subhanpura Circle"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Latitude *</label><input class="form-input" id="new-lat" placeholder="22.XXXX" type="number" step="0.0001"></div>
+        <div class="form-group"><label class="form-label">Longitude *</label><input class="form-input" id="new-lng" placeholder="73.XXXX" type="number" step="0.0001"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Initial Fill (%)</label><input class="form-input" id="new-fill" type="number" value="30" min="0" max="100"></div>
+        <div class="form-group"><label class="form-label">Zone</label>
+          <select class="form-input" id="new-zone">
+            <option>North</option><option>South</option><option>East</option><option>West</option><option>Central</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('add-bin-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addBin()">Add Bin</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX MODAL -->
+<div id="photo-lightbox" class="lightbox-modal" onclick="if(event.target===this)closePhotoLightbox()">
+  <div class="lightbox-content">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:700;font-size:14px" id="lightbox-title">Bin Photo Evidence</div>
+        <div style="font-size:11.5px;color:var(--muted)" id="lightbox-sub">Submitted by citizen</div>
+      </div>
+      <button class="btn btn-sm btn-secondary" onclick="closePhotoLightbox()">✕ Close</button>
+    </div>
+    <div class="lightbox-img-wrap">
+      <img id="lightbox-img" src="" alt="Bin Full Photo">
+    </div>
+    <div style="padding:12px 18px;background:var(--bg);font-size:12px;color:var(--text2);display:flex;align-items:center;justify-content:space-between" id="lightbox-meta">
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><span class="t-icon" id="toast-icon"></span><span id="toast-msg"></span></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getStorage } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+const auth = getAuth(app);
+
+window.db = db;
+window.storage = storage;
+window.auth = auth;
+window.fbCollection = collection;
+window.fbDoc = doc;
+window.fbGetDoc = getDoc;
+window.fbGetDocs = getDocs;
+window.fbUpdateDoc = updateDoc;
+window.fbSetDoc = setDoc;
+window.fbOnSnapshot = onSnapshot;
+window.fbSignInWithEmailAndPassword = signInWithEmailAndPassword;
+window.fbSignOut = signOut;
+window.fbOnAuthStateChanged = onAuthStateChanged;
+
+onAuthStateChanged(auth, async (user) => {
+  const loginScreen = document.getElementById('login-screen');
+  const staffEmail = document.getElementById('staff-user-email');
+  const errDiv = document.getElementById('login-error');
+  if (user) {
+    try {
+      const uSnap = await getDoc(doc(db, "users", user.uid));
+      if (uSnap.exists()) {
+        const uData = uSnap.data();
+        if (uData.role === 'staff') {
+          if (loginScreen) loginScreen.style.display = 'none';
+          if (staffEmail) staffEmail.textContent = uData.name || user.email || 'VMC Staff';
+          if (typeof window.onFirebaseReady === 'function') {
+            window.onFirebaseReady();
+          }
+          return;
+        }
+      }
+      // Non-staff user session active on origin (e.g. Citizen or Driver logged in another tab)
+      // Keep dashboard locked WITHOUT calling signOut(auth) so we don't break their session in other tabs
+      if (reportsListenerUnsubscribe) { reportsListenerUnsubscribe(); reportsListenerUnsubscribe = null; }
+      if (binsListenerUnsubscribe) { binsListenerUnsubscribe(); binsListenerUnsubscribe = null; }
+      if (loginScreen) loginScreen.style.display = 'flex';
+      if (staffEmail) staffEmail.textContent = 'Access Denied';
+      if (errDiv) {
+        errDiv.innerHTML = `Access Denied: Current session (<b>${user.email}</b>) is not a VMC Municipal Staff account.<br><button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="handleLogout()">Sign Out Current Account</button>`;
+        errDiv.style.display = 'block';
+      }
+    } catch (err) {
+      console.error("Staff role validation error:", err);
+      if (loginScreen) loginScreen.style.display = 'flex';
+      if (errDiv) {
+        errDiv.textContent = 'Authentication error: ' + err.message;
+        errDiv.style.display = 'block';
+      }
+    }
+  } else {
+    if (reportsListenerUnsubscribe) { reportsListenerUnsubscribe(); reportsListenerUnsubscribe = null; }
+    if (binsListenerUnsubscribe) { binsListenerUnsubscribe(); binsListenerUnsubscribe = null; }
+    if (loginScreen) loginScreen.style.display = 'flex';
+    if (staffEmail) staffEmail.textContent = 'Staff Login Required';
+  }
+});
+</script>
+
+<script>
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let threshold = 70;
+let aiRan = false;
+let routePolyline = null, routePolylineR = null;
+let mapFilter = 'all';
+let leafletMarkers = {};
+let routeMapMarkers = [];
+let collectionLog = [];
+let activityFeed = [];
+let currentView = 'dashboard';
+
+const depot = { id:0, name:"VMC Main Depot", lat:22.3072, lng:73.1812, isDepot:true };
+let bins = [
+  {id:1,  name:"Alkapuri Circle",    lat:22.3119,lng:73.1723, fill:45, history:[20,28,35,40,45], predicted:null, zone:"West",    lastCollected:"Mar 13"},
+  {id:2,  name:"Sayajigunj Market",  lat:22.3205,lng:73.1851, fill:82, history:[50,60,68,75,82], predicted:null, zone:"Central", lastCollected:"Mar 12"},
+  {id:3,  name:"Fatehgunj Road",     lat:22.3302,lng:73.1887, fill:35, history:[45,40,38,36,35], predicted:null, zone:"North",   lastCollected:"Mar 14"},
+  {id:4,  name:"Railway Station",    lat:22.3167,lng:73.1924, fill:91, history:[60,70,78,85,91], predicted:null, zone:"Central", lastCollected:"Mar 11"},
+  {id:5,  name:"Manjalpur Cross",    lat:22.2763,lng:73.1892, fill:55, history:[30,38,44,50,55], predicted:null, zone:"South",   lastCollected:"Mar 14"},
+  {id:6,  name:"Gotri Road",         lat:22.3382,lng:73.1654, fill:68, history:[40,48,55,62,68], predicted:null, zone:"North",   lastCollected:"Mar 13"},
+  {id:7,  name:"Khanderao Market",   lat:22.3072,lng:73.1850, fill:77, history:[45,55,63,70,77], predicted:null, zone:"Central", lastCollected:"Mar 12"},
+  {id:8,  name:"Productivity Rd",    lat:22.3245,lng:73.1600, fill:22, history:[40,35,30,26,22], predicted:null, zone:"North",   lastCollected:"Mar 15"},
+  {id:9,  name:"Waghodia Road",      lat:22.3015,lng:73.2050, fill:88, history:[55,65,74,82,88], predicted:null, zone:"East",    lastCollected:"Mar 12"},
+  {id:10, name:"Old Padra Road",     lat:22.2920,lng:73.1755, fill:62, history:[35,42,50,57,62], predicted:null, zone:"South",   lastCollected:"Mar 13"},
+  {id:11, name:"Harni Road",         lat:22.3445,lng:73.2012, fill:41, history:[50,47,44,43,41], predicted:null, zone:"East",    lastCollected:"Mar 14"},
+  {id:12, name:"Sama Road",          lat:22.3350,lng:73.2100, fill:73, history:[40,50,58,66,73], predicted:null, zone:"East",    lastCollected:"Mar 13"},
+];
+
+// Pre-populate log
+collectionLog = [
+  {id:"RUN-007",date:"Mar 15, 2025",time:"08:45 AM",bins:8,dist:"24.3",duration:"52 min",fuel:"₹194",driver:"Ramesh K.",status:"completed"},
+  {id:"RUN-006",date:"Mar 14, 2025",time:"09:00 AM",bins:6,dist:"19.1",duration:"41 min",fuel:"₹153",driver:"Suresh P.",status:"completed"},
+  {id:"RUN-005",date:"Mar 13, 2025",time:"08:30 AM",bins:9,dist:"28.6",duration:"63 min",fuel:"₹229",driver:"Ramesh K.",status:"partial"},
+  {id:"RUN-004",date:"Mar 12, 2025",time:"09:15 AM",bins:11,dist:"32.2",duration:"74 min",fuel:"₹258",driver:"Suresh P.",status:"completed"},
+  {id:"RUN-003",date:"Mar 11, 2025",time:"08:00 AM",bins:5,dist:"15.8",duration:"38 min",fuel:"₹126",driver:"Dilip M.",status:"alert"},
+  {id:"RUN-002",date:"Mar 10, 2025",time:"09:30 AM",bins:7,dist:"21.4",duration:"48 min",fuel:"₹171",driver:"Ramesh K.",status:"completed"},
+  {id:"RUN-001",date:"Mar 09, 2025",time:"08:45 AM",bins:10,dist:"29.7",duration:"68 min",fuel:"₹238",driver:"Suresh P.",status:"completed"},
+];
+
+activityFeed = [
+  {icon:"🔴",text:"<b>Bin #4</b> reached critical level (91%)",time:"2m ago",color:"#DC2626"},
+  {icon:"🟠",text:"<b>Bin #9</b> fill level high (88%)",time:"8m ago",color:"#D97706"},
+  {icon:"🟠",text:"<b>Bin #2</b> fill level high (82%)",time:"15m ago",color:"#D97706"},
+  {icon:"✅",text:"Route RUN-007 completed successfully",time:"2h ago",color:"#15803D"},
+  {icon:"🧠",text:"AI prediction run at 07:30 AM",time:"3h ago",color:"#0369A1"},
+  {icon:"🚛",text:"Collection started — 8 stops planned",time:"4h ago",color:"#0369A1"},
+];
+
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+const viewTitles = {
+  dashboard:"Dashboard", map:"Live Map",
+  analytics:"Analytics", bins:"Bin Manager",
+  reports:"Citizen Reports",
+  routes:"Route Planner", log:"Collection Log",
+  settings:"Settings"
+};
+let mapInited = false, routeMapInited = false;
+
+function switchView(name, el) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('topbar-title').textContent = viewTitles[name]||name;
+  currentView = name;
+  if (name==='map' && !mapInited)     { initMap(); mapInited=true; }
+  if (name==='routes' && !routeMapInited) { initRouteMap(); routeMapInited=true; }
+  if (name==='analytics') renderAnalytics();
+  if (name==='bins') renderBinTable();
+  if (name==='reports') renderCitizenReports();
+  if (name==='log') renderLog('all');
+  if (name==='dashboard') { renderDashboard(); }
+  if (name==='map') { setTimeout(()=>{ if(leafletMap) leafletMap.invalidateSize(); renderMapBinList(); updateMapFilterCounts(); },100); }
+  if (name==='routes') { setTimeout(()=>{ if(routeLeafletMap) { routeLeafletMap.invalidateSize(); if(currentOptimizedRoute && routePolylineR) routeLeafletMap.fitBounds(routePolylineR.getBounds(),{padding:[40,40]}); } },100); }
+}
+
+// ═══════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock-display').textContent =
+    now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + ' · ' +
+    now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ═══════════════════════════════════════
+//  ALGORITHMS
+// ═══════════════════════════════════════
+function linReg(xs, ys) {
+  const n=xs.length, sX=xs.reduce((a,b)=>a+b,0), sY=ys.reduce((a,b)=>a+b,0);
+  const sXY=xs.reduce((s,x,i)=>s+x*ys[i],0), sX2=xs.reduce((s,x)=>s+x*x,0);
+  const d=n*sX2-sX*sX; if(!d) return {slope:0,intercept:sY/n};
+  const slope=(n*sXY-sX*sY)/d, intercept=(sY-slope*sX)/n;
+  return {slope,intercept};
+}
+function predictFill(history, steps=1) {
+  const xs=history.map((_,i)=>i), {slope,intercept}=linReg(xs,history);
+  return Math.min(100,Math.max(0,Math.round(slope*(history.length-1+steps)+intercept)));
+}
+function haversine(a,b) {
+  const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function nearestNeighbor(pickupBins) {
+  const route=[depot], unvisited=[...pickupBins]; let cur=depot; const dists=[];
+  while(unvisited.length) {
+    let ni=0,md=haversine(cur,unvisited[0]);
+    for(let i=1;i<unvisited.length;i++){const d=haversine(cur,unvisited[i]);if(d<md){md=d;ni=i;}}
+    dists.push(md); cur=unvisited[ni]; route.push(cur); unvisited.splice(ni,1);
+  }
+  dists.push(haversine(cur,depot)); route.push(depot);
+  return {route, dists, total:dists.reduce((a,b)=>a+b,0)};
+}
+
+// ═══════════════════════════════════════
+//  COLOR HELPERS
+// ═══════════════════════════════════════
+function fillColor(pct) {
+  if(pct>=80) return '#DC2626';
+  if(pct>=threshold) return '#D97706';
+  return '#15803D';
+}
+function fillBg(pct) {
+  if(pct>=80) return '#FEE2E2';
+  if(pct>=threshold) return '#FEF3C7';
+  return '#DCFCE7';
+}
+function statusBadge(pct) {
+  if(pct>=80) return '<span class="badge badge-red">Critical</span>';
+  if(pct>=threshold) return '<span class="badge badge-amber">High</span>';
+  return '<span class="badge badge-green">OK</span>';
+}
+function needsPickup(b) {
+  const cycleDue = b.nextDueDate!==null && Date.now()>=b.nextDueDate;
+  return b.fill>=threshold || (b.predicted!==null && b.predicted>=threshold) || cycleDue;
+}
+function getPickupBins() { return bins.filter(needsPickup); }
+
+// ═══════════════════════════════════════
+//  CITIZEN REPORTS + AI CYCLE-DETECTION ENGINE
+//  Reads photo reports submitted from the User Portal via Firestore.
+//  For each bin it learns how often it actually goes full and predicts the next due date.
+// ═══════════════════════════════════════
+let cachedReports = [];
+
+function applyReportOverrides(reports) {
+  try {
+    const overrides = JSON.parse(localStorage.getItem('ecoroute_report_overrides') || '{}');
+    reports.forEach(r => {
+      if (overrides[r.id]) {
+        if (typeof overrides[r.id].verified === 'boolean') r.verified = overrides[r.id].verified;
+        if (typeof overrides[r.id].flagged === 'boolean') r.flagged = overrides[r.id].flagged;
+      }
+    });
+  } catch (e) {}
+}
+
+function saveReportOverride(id, status) {
+  try {
+    const overrides = JSON.parse(localStorage.getItem('ecoroute_report_overrides') || '{}');
+    overrides[id] = status;
+    localStorage.setItem('ecoroute_report_overrides', JSON.stringify(overrides));
+  } catch (e) {}
+}
+
+async function loadCitizenReports() {
+  if (window.db && window.fbGetDocs && window.fbCollection) {
+    try {
+      const snap = await window.fbGetDocs(window.fbCollection(window.db, 'reports'));
+      cachedReports = snap.docs.map(doc => {
+        const d = doc.data();
+        return {
+          id: doc.id,
+          ...d,
+          ts: d.timestamp || d.ts || Date.now()
+        };
+      });
+      cachedReports.sort((a,b) => (b.ts || b.timestamp || 0) - (a.ts || a.timestamp || 0));
+      applyReportOverrides(cachedReports);
+      return cachedReports;
+    } catch(e) {
+      console.error('Error fetching reports from Firestore:', e);
+      return cachedReports;
+    }
+  }
+  return cachedReports;
+}
+
+function runCycleDetection(reportsList) {
+  const allReports = reportsList || cachedReports;
+  // Exclude flagged reports from AI cycle-detection calculation
+  const reports = allReports.filter(r => !r.flagged);
+  let newReportsFound = false;
+  bins.forEach(b => {
+    const own = reports.filter(r=>Number(r.binId)===b.id || String(r.binId)===String(b.id) || r.binName === b.name).sort((a,c)=>(a.ts||a.timestamp)-(c.ts||c.timestamp));
+    b.citizenReports = own;
+    if (own.length) {
+      const latest = own[own.length-1];
+      const latestTs = latest.ts || latest.timestamp;
+      const isVerifiedReport = latest.verified === true || latest.status === 'verified';
+      b.fill = latest.fill;
+      if (isVerifiedReport && latest.fill >= 70) {
+        b.collectionStatus = 'pending';
+      }
+      if (b.lastReportTs !== latestTs) {
+        newReportsFound = true;
+        b.history.push(latest.fill); if(b.history.length>8) b.history.shift();
+        b.lastReportTs = latestTs;
+        b.reportSource = 'citizen';
+
+        if (window.db && window.fbDoc && (window.fbSetDoc || window.fbUpdateDoc)) {
+          const payload = {
+            fill: b.fill,
+            history: b.history,
+            reportSource: 'citizen'
+          };
+          if (isVerifiedReport && latest.fill >= 70) {
+            payload.collectionStatus = 'pending';
+            payload.lastCollectedPhoto = null;
+          }
+          if (window.fbSetDoc) {
+            window.fbSetDoc(window.fbDoc(window.db, 'bins', String(b.id)), payload, { merge: true }).catch(console.error);
+          } else {
+            window.fbUpdateDoc(window.fbDoc(window.db, 'bins', String(b.id)), payload).catch(console.error);
+          }
+        }
+      }
+    } else if (b.reportSource === 'citizen') {
+      // MAJ-MD-02: All citizen reports for this bin were flagged as fake or removed
+      b.reportSource = 'sim';
+      b.lastReportTs = null;
+      b.fill = b.history && b.history.length > 1 ? b.history[0] : 30;
+      if (window.db && window.fbDoc && (window.fbSetDoc || window.fbUpdateDoc)) {
+        const payload = {
+          fill: b.fill,
+          reportSource: 'sim'
+        };
+        if (window.fbSetDoc) {
+          window.fbSetDoc(window.fbDoc(window.db, 'bins', String(b.id)), payload, { merge: true }).catch(console.error);
+        } else {
+          window.fbUpdateDoc(window.fbDoc(window.db, 'bins', String(b.id)), payload).catch(console.error);
+        }
+      }
+    }
+
+    // MAJ-MD-03: Gaps (in days) between consecutive "full" (>=80%) reports
+    // Deduplicate reports occurring within 12 hours so multiple reports don't collapse EMA to 0
+    const rawFullTs = own.filter(r=>r.fill>=80).map(r=>r.ts||r.timestamp).sort((a,b)=>a-b);
+    const fullTs = [];
+    for (let t of rawFullTs) {
+      if (!fullTs.length || (t - fullTs[fullTs.length - 1]) >= 43200000) { // 12h min gap
+        fullTs.push(t);
+      }
+    }
+
+    if (fullTs.length>=2) {
+      const gaps=[]; for(let i=1;i<fullTs.length;i++) gaps.push((fullTs[i]-fullTs[i-1])/86400000);
+      const avg = Math.max(0.5, gaps.reduce((a,c)=>a+c,0)/gaps.length);
+      const variance = gaps.reduce((a,c)=>a+Math.pow(c-avg,2),0)/gaps.length;
+      const stdDev = Math.sqrt(variance);
+      // exponential-moving-average nudge so the model adapts to recent behaviour
+      b.predictedCycleDays = b.predictedCycleDays ? Math.max(1, Math.round(0.3*avg + 0.7*b.predictedCycleDays)) : Math.max(1,Math.round(avg));
+      b.cycleConfidence = stdDev<1 ? 'High' : stdDev<2.5 ? 'Medium' : 'Low';
+      b.nextDueDate = fullTs[fullTs.length-1] + b.predictedCycleDays*86400000;
+    } else {
+      b.predictedCycleDays = null;
+      b.cycleConfidence = fullTs.length===1 ? 'Learning' : 'No data';
+      b.nextDueDate = null;
+    }
+
+    if (newReportsFound && window.db && window.fbUpdateDoc && window.fbDoc) {
+      window.fbUpdateDoc(window.fbDoc(window.db, 'bins', String(b.id)), {
+        predictedCycleDays: b.predictedCycleDays,
+        cycleConfidence: b.cycleConfidence,
+        nextDueDate: b.nextDueDate
+      }).catch(console.error);
+    }
+  });
+  return newReportsFound;
+}
+function fmtDue(ts) {
+  if(!ts || typeof ts !== 'number' || !Number.isFinite(ts) || isNaN(ts)) return '—';
+  const days = Math.round((ts-Date.now())/86400000);
+  if(!Number.isFinite(days) || isNaN(days)) return '—';
+  if(days<=0) return '<span style="color:#DC2626;font-weight:600">Due now</span>';
+  if(days===1) return 'Tomorrow';
+  return `in ${days}d`;
+}
+
+// ═══════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════
+function updateThreshold(val) {
+  threshold = parseInt(val);
+  document.querySelectorAll('#map-threshold,#setting-threshold').forEach(el=>el.value=val);
+  document.getElementById('map-thresh-val').textContent = val+'%';
+  document.getElementById('s-thresh-val').textContent = val+'%';
+  refreshAllUI();
+}
+
+function runSimulation() {
+  bins.forEach(b => {
+    const delta = Math.floor(Math.random()*18)+3;
+    b.fill = Math.min(100, b.fill+delta);
+    b.history.push(b.fill);
+    if(b.history.length>8) b.history.shift();
+    b.predicted = null;
+  });
+  aiRan = false;
+  addActivity('⚡','Fill simulation complete — all bins updated',Date.now());
+  if(document.getElementById('auto-predict').checked) { runAI(true); return; }
+  refreshAllUI();
+  toast('⚡ Fill simulation complete!','amber');
+}
+
+function runAI(silent=false) {
+  const horizon = parseInt(document.getElementById('pred-horizon').value)||1;
+  bins.forEach(b => { b.predicted = predictFill(b.history, horizon); });
+  aiRan = true;
+  addActivity('🧠','AI prediction run — Linear Regression applied',Date.now());
+  refreshAllUI();
+  if(!silent) toast('🧠 AI prediction complete!','blue');
+}
+
+// ═══════════════════════════════════════
+//  OSRM ROAD ROUTING ENGINE
+// ═══════════════════════════════════════
+let latestRouteStats = null;
+let currentOptimizedRoute = null;
+
+async function getRoadRoute(stops) {
+  try {
+    const coords = stops.map(s => `${s.lng},${s.lat}`).join(';');
+    const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeoutId);
+    const data = await res.json();
+    if (data.code === 'Ok' && data.routes && data.routes[0]) {
+      const r = data.routes[0];
+      const geometry = r.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      const distanceKm = r.distance / 1000;
+      const durationMins = Math.round(r.duration / 60);
+      const legDists = r.legs ? r.legs.map(l => l.distance / 1000) : [];
+      return {
+        geometry,
+        coordinates: r.geometry.coordinates,
+        distance: distanceKm,
+        duration: durationMins,
+        legs: r.legs,
+        legDists,
+        success: true
+      };
+    }
+    throw new Error('OSRM API returned ' + data.code);
+  } catch (err) {
+    console.warn('OSRM routing failed, falling back to straight-line:', err);
+    const geometry = stops.map(s => [s.lat, s.lng]);
+    const legDists = [];
+    for (let i = 0; i < stops.length - 1; i++) {
+      legDists.push(haversine(stops[i], stops[i+1]));
+    }
+    const totalDist = legDists.reduce((a, b) => a + b, 0);
+    const speed = parseInt(document.getElementById('vehicle-speed')?.value) || 30;
+    return {
+      geometry,
+      coordinates: stops.map(s => [s.lng, s.lat]),
+      distance: totalDist,
+      duration: Math.ceil(totalDist / speed * 60),
+      legs: null,
+      legDists,
+      success: false
+    };
+  }
+}
+
+async function optimizeRoute() {
+  if(!aiRan) runAI(true);
+  const pickup = getPickupBins();
+  if(pickup.length===0){ toast('✅ No bins need pickup right now!','green'); return; }
+
+  // Keep nearest-neighbor bin ORDER logic as-is
+  const {route, dists: nnDists} = nearestNeighbor(pickup);
+  const fuelCost = parseInt(document.getElementById('fuel-cost').value)||8;
+  const stopTime = parseInt(document.getElementById('stop-time').value)||5;
+
+  toast('🧭 Calculating real road route via OSRM…', 'blue');
+
+  // Fetch real road geometry & distance/duration from OSRM
+  const roadRoute = await getRoadRoute(route);
+  const realDist = roadRoute.distance;
+  const realDrivingMins = roadRoute.duration;
+  const totalMins = realDrivingMins + pickup.length * stopTime;
+  const km = realDist.toFixed(1);
+  const fuel = Math.round(realDist * fuelCost);
+  const dists = (roadRoute.legDists && roadRoute.legDists.length === route.length - 1) ? roadRoute.legDists : nnDists;
+
+  latestRouteStats = {
+    km,
+    distNum: realDist,
+    mins: totalMins,
+    drivingMins: realDrivingMins,
+    fuel,
+    stops: pickup.length,
+    geometry: roadRoute.geometry,
+    isOsrm: roadRoute.success
+  };
+
+  // Log it
+  collectionLog.unshift({
+    id: 'RUN-'+(collectionLog.length+1).toString().padStart(3,'0'),
+    date: new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),
+    time: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+    bins: pickup.length, dist: km,
+    duration: totalMins+'m', fuel:'₹'+fuel,
+    driver:'Pending', status:'completed'
+  });
+  addActivity('🗺',`Route optimized (${roadRoute.success?'OSRM Road':'Direct'}) — ${pickup.length} stops · ${km} km`,Date.now());
+
+  // Switch to routes view so DOM and map container are visible
+  switchView('routes', document.querySelector('[data-view=routes]'));
+
+  // Draw real road polyline on maps & update KPI cards
+  drawRoute(route, dists, roadRoute.geometry);
+  renderRoutePanel(route, dists, realDist, totalMins, fuel, roadRoute.success);
+  renderDashboard();
+  toast(`🗺 Route ready (${roadRoute.success?'OSRM Road':'Direct'}) — ${pickup.length} stops · ${km} km · ₹${fuel} fuel`,'green');
+}
+
+function clearRoute() {
+  currentOptimizedRoute = null;
+  latestRouteStats = null;
+  if(routePolylineR && routeLeafletMap) { routeLeafletMap.removeLayer(routePolylineR); routePolylineR=null; }
+  if(routePolyline && leafletMap) { leafletMap.removeLayer(routePolyline); routePolyline=null; }
+  routeMapMarkers.forEach(m=>{ if(routeLeafletMap) routeLeafletMap.removeLayer(m); });
+  routeMapMarkers=[];
+  document.getElementById('route-steps-panel').innerHTML='<div class="empty-state"><div class="e-icon">🗺</div><p>Click "Generate Route" to plan today\'s optimized collection path.</p></div>';
+  document.getElementById('route-summary-text').textContent="Run the optimizer to generate today's collection route.";
+  document.getElementById('route-stat-chips').innerHTML='';
+  renderDashboard();
+}
+
+function addActivity(icon,text,ts) {
+  const mins = Math.round((Date.now()-ts)/60000);
+  activityFeed.unshift({icon,text:`<b>${text.split(' ')[0]}</b> ${text.split(' ').slice(1).join(' ')}`,time:mins<1?'just now':mins+'m ago',color:'#0369A1'});
+  if(activityFeed.length>10) activityFeed.pop();
+}
+
+// ═══════════════════════════════════════
+//  MAP
+// ═══════════════════════════════════════
+let leafletMap = null;
+function initMap() {
+  leafletMap = L.map('map', {zoomControl:true}).setView([22.3072,73.1850],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(leafletMap);
+  // Depot
+  L.marker([depot.lat,depot.lng],{icon:makeMapIcon(0,true)}).addTo(leafletMap)
+   .bindPopup('<b>🏭 VMC Main Depot</b><br>Collection vehicle base');
+  // Bins
+  bins.forEach(addMapMarker);
+}
+
+let routeLeafletMap = null;
+function initRouteMap() {
+  routeLeafletMap = L.map('routeMap',{zoomControl:true}).setView([22.3072,73.1850],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(routeLeafletMap);
+  L.marker([depot.lat,depot.lng],{icon:makeMapIcon(0,true)}).addTo(routeLeafletMap);
+  bins.forEach(b=>{
+    const m=L.marker([b.lat,b.lng],{icon:makeMapIcon(b.fill,false)}).addTo(routeLeafletMap);
+    m.bindPopup(`<b>Bin #${b.id}</b><br>${b.name}<br>Fill: ${b.fill}%`);
+    routeMapMarkers.push(m);
+  });
+}
+
+function makeMapIcon(fill, isDepot) {
+  if(isDepot) return L.divIcon({className:'',iconSize:[36,36],iconAnchor:[18,18],html:`<div style="width:36px;height:36px;background:#0369A1;border:3px solid #0284C7;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 2px 8px rgba(3,105,161,.4)">🏭</div>`});
+  const c = fillColor(fill), bg = fillBg(fill);
+  return L.divIcon({className:'',iconSize:[42,42],iconAnchor:[21,21],html:`<div style="width:42px;height:42px;background:${bg};border:2.5px solid ${c};border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:${c};box-shadow:0 2px 8px ${c}40;cursor:pointer">${fill}%</div>`});
+}
+
+function addMapMarker(b) {
+  const m = L.marker([b.lat,b.lng],{icon:makeMapIcon(b.fill,false)}).addTo(leafletMap);
+  m.bindPopup(()=>`<b>Bin #${b.id} — ${b.name}</b><br>Zone: ${b.zone}<br>Fill: ${b.fill}%${b.predicted!==null?`<br>AI Predicted: ${b.predicted}%`:''}<br>Last Collected: ${b.lastCollected}`);
+  leafletMarkers[b.id]=m;
+}
+
+function refreshMapMarkers() {
+  if(!mapInited) return;
+  bins.forEach(b=>{
+    if(leafletMarkers[b.id]) {
+      leafletMarkers[b.id].setIcon(makeMapIcon(b.fill,false));
+      leafletMarkers[b.id].setPopupContent(`<b>Bin #${b.id} — ${b.name}</b><br>Zone: ${b.zone}<br>Fill: ${b.fill}%${b.predicted!==null?`<br>AI Predicted: ${b.predicted}%`:''}`);
+    } else { addMapMarker(b); }
+  });
+  renderMapBinList(); updateMapFilterCounts();
+}
+
+function renderMapBinList() {
+  const el=document.getElementById('map-bin-list'); if(!el) return;
+  const filtered = bins.filter(b=>{
+    if(mapFilter==='critical') return b.fill>=80;
+    if(mapFilter==='high') return b.fill>=threshold && b.fill<80;
+    if(mapFilter==='ok') return b.fill<threshold;
+    return true;
+  });
+  el.innerHTML = filtered.map(b=>{
+    const c=fillColor(b.fill), bg=fillBg(b.fill);
+    return `<div class="mbin-item" onclick="if(leafletMap)leafletMap.setView([${b.lat},${b.lng}],16)">
+      <div class="mbin-id" style="background:${bg};color:${c}">${b.id}</div>
+      <div class="mbin-info">
+        <div class="mbin-name">${b.name}</div>
+        <div class="mbin-fill" style="color:${c}">${b.fill}% ${b.predicted!==null?`→ ${b.predicted}% pred`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setMapFilter(f, el) {
+  mapFilter=f;
+  document.querySelectorAll('.map-filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderMapBinList();
+}
+
+function updateMapFilterCounts() {
+  document.getElementById('f-all-count').textContent = bins.length;
+  document.getElementById('f-crit-count').textContent = bins.filter(b=>b.fill>=80).length;
+  document.getElementById('f-high-count').textContent = bins.filter(b=>b.fill>=threshold&&b.fill<80).length;
+  document.getElementById('f-ok-count').textContent = bins.filter(b=>b.fill<threshold).length;
+}
+
+// ═══════════════════════════════════════
+//  ROUTE DRAWING
+// ═══════════════════════════════════════
+function drawRoute(route, dists, polylineGeometry) {
+  currentOptimizedRoute = { route, dists, polylineGeometry };
+  if (!routeLeafletMap && typeof initRouteMap === 'function') {
+    initRouteMap();
+    routeMapInited = true;
+  }
+  if (!routeLeafletMap) return;
+  if (routePolylineR) routeLeafletMap.removeLayer(routePolylineR);
+  routeMapMarkers.forEach(m => routeLeafletMap.removeLayer(m));
+  routeMapMarkers = [];
+
+  // All bin markers
+  bins.forEach(b => {
+    const m = L.marker([b.lat, b.lng], { icon: makeMapIcon(b.fill, false) }).addTo(routeLeafletMap);
+    m.bindPopup(`<b>Bin #${b.id}</b><br>${b.name}<br>Fill: ${b.fill}%`);
+    routeMapMarkers.push(m);
+  });
+
+  // Real OSRM Road polyline
+  const latlngs = (polylineGeometry && polylineGeometry.length > 0)
+    ? polylineGeometry
+    : route.map(r => [r.lat, r.lng]);
+
+  routePolylineR = L.polyline(latlngs, {
+    color: '#16A34A',
+    weight: 4,
+    opacity: 0.9,
+    lineJoin: 'round'
+  }).addTo(routeLeafletMap);
+
+  if (latlngs.length > 0) {
+    routeLeafletMap.fitBounds(routePolylineR.getBounds(), { padding: [40, 40] });
+  }
+
+  // Also update live map routePolyline if initialized
+  if (leafletMap) {
+    if (routePolyline) leafletMap.removeLayer(routePolyline);
+    routePolyline = L.polyline(latlngs, {
+      color: '#16A34A',
+      weight: 4,
+      opacity: 0.85,
+      lineJoin: 'round'
+    }).addTo(leafletMap);
+  }
+}
+
+function renderRoutePanel(route, dists, totalDist, totalMins, fuelCost, isOsrm=true) {
+  const speed = parseInt(document.getElementById('vehicle-speed').value) || 30;
+  const osrmBadge = isOsrm ? ' (OSRM Road)' : ' (Direct)';
+  document.getElementById('route-summary-text').textContent =
+    `${route.length-2} stops · ${totalDist.toFixed(1)} km · ~${totalMins} min · ₹${fuelCost} fuel${osrmBadge}`;
+
+  document.getElementById('route-stat-chips').innerHTML =
+    `<div class="chip" style="background:#DCFCE7;color:#15803D">${route.length-2} stops</div>
+     <div class="chip" style="background:#E0F2FE;color:#0369A1">${totalDist.toFixed(1)} km</div>
+     <div class="chip" style="background:#FEF3C7;color:#D97706">${totalMins} min</div>` +
+    (isOsrm ? `<div class="chip" style="background:#F3E8FF;color:#7C3AED">🛣 OSRM Road</div>` : '');
+
+  let html = '';
+  route.forEach((r, i) => {
+    const isD = r.isDepot, c = isD ? '#0369A1' : '#16A34A';
+    const db = isD ? '#E0F2FE' : '#DCFCE7';
+    const dist = i < dists.length ? ` · ${dists[i].toFixed(2)} km` : '';
+    const label = i === 0 ? 'START' : i === route.length-1 ? 'RETURN' : i;
+    const isCollected = r.collectionStatus === 'collected' || (r.lastCollectedPhoto && r.fill <= 10);
+    const proofBadge = r.lastCollectedPhoto ? ` <span style="cursor:pointer;color:#15803D;font-weight:600;font-size:11px" onclick="openCollectionProofLightbox(${r.id})" title="Click to view driver proof">✓ Driver Collected [Photo]</span>` : '';
+    html += `<div class="route-step-item">
+      <div class="step-num" style="background:${isCollected ? '#DCFCE7' : db};color:${isCollected ? '#15803D' : c}">${isCollected ? '✓' : label}</div>
+      <div class="step-body">
+        <div class="step-name">${r.name}${proofBadge}</div>
+        <div class="step-meta">${isD ? 'Depot (VMC)' : (isCollected ? '<span style="color:#15803D;font-weight:600">Cleared today</span>' : 'Fill: ' + r.fill + '%' + (r.predicted ? ` · Pred: ${r.predicted}%` : ''))}${dist}</div>
+      </div>
+    </div>`;
+    if (i < route.length - 1) html += `<div class="connector"></div>`;
+  });
+  document.getElementById('route-steps-panel').innerHTML = html;
+}
+
+// ═══════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════
+let donutChart=null, fillBarChart=null;
+
+function renderDashboard() {
+  const pickup = getPickupBins().length;
+  const critical = bins.filter(b => b.fill >= 80).length;
+  const avgFill = Math.round(bins.reduce((s, b) => s + b.fill, 0) / bins.length);
+  const fuelSaved = Math.round((bins.length - pickup) * 2.8 * 8);
+
+  // KPI cards updated with real OSRM road distance & time when route is generated
+  if (latestRouteStats) {
+    document.getElementById('kpi-grid').innerHTML = `
+      <div class="kpi-card" style="--accent-c:#DC2626">
+        <div class="kpi-label">Critical Bins</div>
+        <div class="kpi-value" style="color:#DC2626">${critical}</div>
+        <div class="kpi-delta ${critical>2?'down':'up'}">${critical>0?'⚠ Immediate action':'✓ Under control'}</div>
+        <div class="kpi-icon">🚨</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#D97706">
+        <div class="kpi-label">Needs Pickup</div>
+        <div class="kpi-value" style="color:#D97706">${pickup}</div>
+        <div class="kpi-delta">of ${bins.length} total bins</div>
+        <div class="kpi-icon">🗑</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#0284C7">
+        <div class="kpi-label">Route Distance</div>
+        <div class="kpi-value" style="color:#0284C7">${latestRouteStats.km} <span style="font-size:16px">km</span></div>
+        <div class="kpi-delta up">🛣 ${latestRouteStats.isOsrm ? 'OSRM road driving' : 'Direct path'}</div>
+        <div class="kpi-icon">🛣</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#16A34A">
+        <div class="kpi-label">Route Time</div>
+        <div class="kpi-value" style="color:#16A34A">${latestRouteStats.mins} <span style="font-size:16px">min</span></div>
+        <div class="kpi-delta up">⏱ ${latestRouteStats.drivingMins}m drive + ${latestRouteStats.stops * 5}m stop</div>
+        <div class="kpi-icon">⏱</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#7C3AED">
+        <div class="kpi-label">Fuel Saved (est.)</div>
+        <div class="kpi-value" style="color:#7C3AED">₹${fuelSaved}</div>
+        <div class="kpi-delta up">₹${latestRouteStats.fuel} route fuel</div>
+        <div class="kpi-icon">⛽</div>
+      </div>`;
+  } else {
+    document.getElementById('kpi-grid').innerHTML = `
+      <div class="kpi-card" style="--accent-c:#DC2626">
+        <div class="kpi-label">Critical Bins</div>
+        <div class="kpi-value" style="color:#DC2626">${critical}</div>
+        <div class="kpi-delta ${critical>2?'down':'up'}">${critical>0?'⚠ Immediate action':'✓ Under control'}</div>
+        <div class="kpi-icon">🚨</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#D97706">
+        <div class="kpi-label">Needs Pickup</div>
+        <div class="kpi-value" style="color:#D97706">${pickup}</div>
+        <div class="kpi-delta">of ${bins.length} total bins</div>
+        <div class="kpi-icon">🗑</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#0369A1">
+        <div class="kpi-label">Avg Fill Level</div>
+        <div class="kpi-value" style="color:#0369A1">${avgFill}%</div>
+        <div class="kpi-delta ${avgFill>threshold?'down':'up'}">${avgFill>threshold?'Above threshold':'Within range'}</div>
+        <div class="kpi-icon">📊</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#16A34A">
+        <div class="kpi-label">AI Predictions</div>
+        <div class="kpi-value" style="color:#16A34A">${aiRan?bins.length:0}</div>
+        <div class="kpi-delta">${aiRan?'Linear regression applied':'Run AI to predict'}</div>
+        <div class="kpi-icon">🧠</div>
+      </div>
+      <div class="kpi-card" style="--accent-c:#7C3AED">
+        <div class="kpi-label">Fuel Saved (est.)</div>
+        <div class="kpi-value" style="color:#7C3AED">₹${fuelSaved}</div>
+        <div class="kpi-delta up">vs fixed-route method</div>
+        <div class="kpi-icon">⛽</div>
+      </div>`;
+  }
+
+  // Alerts
+  const alerts=bins.filter(b=>b.fill>=threshold||b.fill>=80).sort((a,b)=>b.fill-a.fill);
+  const alEl=document.getElementById('alerts-list');
+  document.getElementById('alert-count-label').textContent=alerts.length+' active alerts';
+  document.getElementById('notif-pip').style.display=alerts.length?'block':'none';
+  if(alerts.length===0){
+    alEl.innerHTML='<div class="alert-item alert-green"><div class="alert-icon">✅</div><div class="alert-text"><b>All bins within normal range</b><p>No pickups required at current threshold.</p></div></div>';
+  } else {
+    alEl.innerHTML=alerts.map(b=>{
+      const cls=b.fill>=80?'alert-red':'alert-amber';
+      const lev=b.fill>=80?'CRITICAL':'HIGH FILL';
+      return `<div class="alert-item ${cls}">
+        <div class="alert-icon">${b.fill>=80?'🔴':'🟠'}</div>
+        <div class="alert-text"><b>Bin #${b.id} — ${b.name}</b><p>${lev} · ${b.fill}% full · Zone: ${b.zone}</p></div>
+        <div class="alert-time">${b.fill}%</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Efficiency panel
+  const eff = Math.max(20,Math.min(100,Math.round(100-(pickup/bins.length)*40-(avgFill-30)*0.3)));
+  document.getElementById('efficiency-panel').innerHTML=`
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:42px;font-weight:800;font-family:var(--mono);color:${eff>=70?'#15803D':eff>=50?'#D97706':'#DC2626'}">${eff}<span style="font-size:20px">%</span></div>
+      <div style="font-size:12px;color:var(--muted)">Collection Efficiency Score</div>
+    </div>
+    ${[['Bin Utilization',Math.round(avgFill)+'%',avgFill,'#0369A1'],
+       ['Route Optimization',aiRan?'Active':'Standby',aiRan?90:30,'#16A34A'],
+       ['On-Time Rate','94%',94,'#7C3AED']].map(([l,v,p,c])=>`
+      <div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+          <span style="color:var(--text2)">${l}</span><span style="font-family:var(--mono);font-weight:600;color:${c}">${v}</span>
+        </div>
+        <div class="eff-bar"><div class="eff-fill" style="width:${typeof p==='number'?Math.min(100,p):30}%;background:${c}"></div></div>
+      </div>`).join('')}`;
+
+  // Activity feed
+  document.getElementById('activity-log').innerHTML=activityFeed.slice(0,6).map(a=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${a.color||'#0369A1'}"></div>
+      <div class="activity-info">${a.text}</div>
+      <div class="activity-time">${a.time}</div>
+    </div>`).join('');
+
+  renderFillBarChart();
+  renderDonutChart();
+}
+
+function renderDonutChart() {
+  const ok=bins.filter(b=>b.fill<threshold).length;
+  const hi=bins.filter(b=>b.fill>=threshold&&b.fill<80).length;
+  const cr=bins.filter(b=>b.fill>=80).length;
+  const ctx=document.getElementById('donutChart');
+  if(!ctx) return;
+  if(donutChart) donutChart.destroy();
+  donutChart=new Chart(ctx,{type:'doughnut',data:{labels:['OK','High','Critical'],datasets:[{data:[ok,hi,cr],backgroundColor:['#DCFCE7','#FEF3C7','#FEE2E2'],borderColor:['#16A34A','#D97706','#DC2626'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:true,cutout:'70%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed} bins`}}}}});
+  document.getElementById('donut-legend').innerHTML=
+    `<div style="font-size:12px">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><div style="width:10px;height:10px;border-radius:2px;background:#16A34A;flex-shrink:0"></div><span style="color:var(--text2)">OK</span><span style="margin-left:auto;font-family:var(--mono);font-weight:700;color:#15803D">${ok}</span></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><div style="width:10px;height:10px;border-radius:2px;background:#D97706;flex-shrink:0"></div><span style="color:var(--text2)">High</span><span style="margin-left:auto;font-family:var(--mono);font-weight:700;color:#D97706">${hi}</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:2px;background:#DC2626;flex-shrink:0"></div><span style="color:var(--text2)">Critical</span><span style="margin-left:auto;font-family:var(--mono);font-weight:700;color:#DC2626">${cr}</span></div>
+    </div>`;
+}
+
+function renderFillBarChart() {
+  const ctx=document.getElementById('fillBarChart'); if(!ctx) return;
+  if(fillBarChart) fillBarChart.destroy();
+  const labels=bins.map(b=>`#${b.id}`);
+  const colors=bins.map(b=>fillColor(b.fill)+'CC');
+  fillBarChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[
+    {label:'Current Fill',data:bins.map(b=>b.fill),backgroundColor:colors,borderColor:bins.map(b=>fillColor(b.fill)),borderWidth:1.5,borderRadius:4},
+    ...(aiRan?[{label:'AI Predicted',data:bins.map(b=>b.predicted||0),backgroundColor:'rgba(3,105,161,.15)',borderColor:'#0369A1',borderWidth:1.5,borderRadius:4,borderDash:[4,2]}]:[])
+  ]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{max:100,ticks:{callback:v=>v+'%',font:{size:10,family:'JetBrains Mono'}},grid:{color:'#E2EAE2'}},x:{ticks:{font:{size:10,family:'JetBrains Mono'}},grid:{display:false}}},plugins:{legend:{labels:{font:{size:11,family:'Outfit'},usePointStyle:true}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}},annotation:{annotations:{thresh:{type:'line',yMin:threshold,yMax:threshold,borderColor:'#D97706',borderWidth:1.5,borderDash:[6,4],label:{display:true,content:'Threshold',font:{size:10},backgroundColor:'#FEF3C7',color:'#D97706'}}}}}}});
+}
+
+// ═══════════════════════════════════════
+//  ANALYTICS
+// ═══════════════════════════════════════
+let trendChart=null, predChart=null, fuelChart=null;
+function renderAnalytics() {
+  const avgFill=Math.round(bins.reduce((s,b)=>s+b.fill,0)/bins.length);
+  const pickup=getPickupBins().length;
+  const savedKm=((bins.length-pickup)*2.8).toFixed(1);
+  document.getElementById('analytics-kpis').innerHTML=`
+    <div class="card" style="padding:16px 20px"><div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Avg Fill</div><div style="font-size:26px;font-weight:700;font-family:var(--mono);color:#0369A1;margin:4px 0">${avgFill}%</div></div>
+    <div class="card" style="padding:16px 20px"><div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Pickups Today</div><div style="font-size:26px;font-weight:700;font-family:var(--mono);color:#D97706;margin:4px 0">${pickup}</div></div>
+    <div class="card" style="padding:16px 20px"><div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Route Runs</div><div style="font-size:26px;font-weight:700;font-family:var(--mono);color:#15803D;margin:4px 0">${collectionLog.length}</div></div>
+    <div class="card" style="padding:16px 20px"><div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">km Saved</div><div style="font-size:26px;font-weight:700;font-family:var(--mono);color:#7C3AED;margin:4px 0">${savedKm}</div></div>`;
+
+  // Trend chart (top 5 fill bins history)
+  const top5=bins.sort((a,b)=>b.fill-a.fill).slice(0,5);
+  const tCtx=document.getElementById('trendChart'); if(!tCtx) return;
+  if(trendChart) trendChart.destroy();
+  const palette=['#16A34A','#0369A1','#D97706','#DC2626','#7C3AED'];
+  trendChart=new Chart(tCtx,{type:'line',data:{
+    labels:['T-4','T-3','T-2','T-1','Now'],
+    datasets:top5.map((b,i)=>({label:b.name.split(' ')[0],data:b.history.slice(-5),borderColor:palette[i],backgroundColor:palette[i]+'20',tension:.4,fill:false,pointRadius:3,borderWidth:2}))
+  },options:{responsive:true,maintainAspectRatio:false,scales:{y:{max:100,ticks:{callback:v=>v+'%',font:{size:10,family:'JetBrains Mono'}},grid:{color:'#E2EAE2'}},x:{grid:{display:false},ticks:{font:{size:10}}}},plugins:{legend:{labels:{font:{size:11,family:'Outfit'},usePointStyle:true,boxWidth:8}}}}});
+
+  // Prediction vs actual
+  const pCtx=document.getElementById('predChart'); if(!pCtx) return;
+  if(predChart) predChart.destroy();
+  predChart=new Chart(pCtx,{type:'bar',data:{
+    labels:bins.slice(0,8).map(b=>'#'+b.id),
+    datasets:[
+      {label:'Actual',data:bins.slice(0,8).map(b=>b.fill),backgroundColor:'#DCFCE7',borderColor:'#16A34A',borderWidth:1.5,borderRadius:3},
+      {label:'Predicted',data:bins.slice(0,8).map(b=>b.predicted||b.fill),backgroundColor:'#E0F2FE',borderColor:'#0369A1',borderWidth:1.5,borderRadius:3}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,scales:{y:{max:100,ticks:{callback:v=>v+'%',font:{size:10,family:'JetBrains Mono'}},grid:{color:'#E2EAE2'}},x:{ticks:{font:{size:10}}}},plugins:{legend:{labels:{font:{size:11,family:'Outfit'},usePointStyle:true,boxWidth:8}}}}});
+
+  // Fuel savings bar chart
+  const fCtx=document.getElementById('fuelChart'); if(!fCtx) return;
+  if(fuelChart) fuelChart.destroy();
+  const fuelData=collectionLog.slice(0,7).reverse().map(r=>parseInt(r.fuel.replace('₹','')));
+  const fuelLabels=collectionLog.slice(0,7).reverse().map(r=>r.id);
+  fuelChart=new Chart(fCtx,{type:'line',data:{labels:fuelLabels,datasets:[{label:'Fuel Cost (₹)',data:fuelData,borderColor:'#D97706',backgroundColor:'rgba(217,119,6,.1)',tension:.4,fill:true,pointRadius:4,borderWidth:2,pointBackgroundColor:'#D97706'}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{ticks:{callback:v=>'₹'+v,font:{size:10,family:'JetBrains Mono'}},grid:{color:'#E2EAE2'}},x:{grid:{display:false},ticks:{font:{size:10,family:'JetBrains Mono'}}}},plugins:{legend:{display:false}}}});
+
+  // Efficiency breakdown
+  const eff=Math.max(20,Math.min(100,Math.round(100-(getPickupBins().length/bins.length)*40-(avgFill-30)*0.3)));
+  document.getElementById('eff-breakdown').innerHTML=`
+    <div style="text-align:center;padding:10px 0 16px">
+      <div style="font-size:52px;font-weight:800;font-family:var(--mono);color:${eff>=70?'#15803D':eff>=50?'#D97706':'#DC2626'}">${eff}<span style="font-size:22px">%</span></div>
+      <div style="font-size:12px;color:var(--muted)">Overall Efficiency</div>
+    </div>
+    ${[['Routes Optimized','AI Routing','vs Fixed Routes','#16A34A',85],
+       ['Bins Avoided',bins.length-getPickupBins().length+' this run','Unnecessary stops','#0369A1',Math.round((bins.length-getPickupBins().length)/bins.length*100)],
+       ['Emissions Reduced','~'+Math.round((bins.length-getPickupBins().length)*1.4)+' kg CO₂','Estimated saving','#7C3AED',70],
+       ['On-Time Performance','94.2%','Past 7 days','#D97706',94]].map(([t,v,s,c,p])=>`
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text)">${t}</span>
+          <span style="font-size:12px;font-family:var(--mono);color:${c};font-weight:600">${v}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${s}</div>
+        <div class="eff-bar"><div class="eff-fill" style="width:${p}%;background:${c}"></div></div>
+      </div>`).join('')}`;
+}
+
+// ═══════════════════════════════════════
+//  BIN TABLE
+// ═══════════════════════════════════════
+function renderBinTable() {
+  const search=(document.getElementById('bin-search').value||'').toLowerCase();
+  const sf=document.getElementById('bin-status-filter').value;
+  let data=bins.filter(b=>{
+    const m=b.name.toLowerCase().includes(search)||b.zone.toLowerCase().includes(search)||String(b.id).includes(search);
+    let s=true;
+    if(sf==='critical') s=b.fill>=80;
+    else if(sf==='high') s=b.fill>=threshold&&b.fill<80;
+    else if(sf==='ok') s=b.fill<threshold;
+    return m&&s;
+  });
+  const tbody=data.map(b=>{
+    const c=fillColor(b.fill), bg=fillBg(b.fill);
+    const trend=b.predicted!==null?(b.predicted>b.fill?`<span style="color:#DC2626">↑ +${b.predicted-b.fill}%</span>`:b.predicted<b.fill?`<span style="color:#15803D">↓ ${b.predicted-b.fill}%</span>`:`<span style="color:#D97706">→ stable</span>`):'<span style="color:var(--muted)">—</span>';
+    const decision=needsPickup(b)?'<span class="badge badge-red">COLLECT</span>':'<span class="badge badge-grey">SKIP</span>';
+    const cycleTxt = b.predictedCycleDays ? `every ${b.predictedCycleDays}d <span style="color:var(--muted);font-size:10px">(${b.cycleConfidence})</span>` : `<span style="color:var(--muted)">${b.cycleConfidence||'No data'}</span>`;
+    const srcBadge = b.reportSource==='citizen' ? '<span class="badge badge-blue" title="Latest reading from a citizen photo report">📷 Citizen</span>' : '<span class="badge badge-grey">Sim</span>';
+    let collectionProofCell = '';
+    if (b.lastCollectedPhoto) {
+      const timeStr = b.lastCollectedAt ? new Date(b.lastCollectedAt).toLocaleDateString('en-IN', {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : (b.lastCollected || 'Today');
+      collectionProofCell = `
+        <div style="display:flex;align-items:center;gap:8px">
+          <img src="${b.lastCollectedPhoto}" style="width:34px;height:34px;border-radius:6px;object-fit:cover;cursor:pointer;border:1.5px solid #16A34A;box-shadow:0 1px 3px rgba(0,0,0,0.12)" onclick="openCollectionProofLightbox(${b.id})" title="Click to inspect driver collection proof">
+          <div>
+            <div style="font-weight:600;font-size:11.5px;color:#15803D;cursor:pointer" onclick="openCollectionProofLightbox(${b.id})">✓ ${b.lastCollectedBy || 'Driver'}</div>
+            <div style="font-size:10px;color:var(--muted)">${timeStr}</div>
+          </div>
+        </div>`;
+    } else {
+      collectionProofCell = `<span style="font-size:12px;color:var(--muted)">${b.lastCollected || '—'}</span>`;
+    }
+
+    return `<tr>
+      <td><span class="mono" style="color:var(--muted)">#${String(b.id).padStart(2,'0')}</span></td>
+      <td><div style="font-weight:600">${b.name}</div><div style="font-size:11px;color:var(--muted)">${b.zone} Zone</div></td>
+      <td>
+        <div class="fill-wrap">
+          <div class="fill-track"><div class="fill-bar" style="width:${b.fill}%;background:${c}"></div></div>
+          <div class="fill-num" style="color:${c}">${b.fill}%</div>
+        </div>
+      </td>
+      <td class="mono" style="color:${b.predicted!==null?'#0369A1':'var(--muted)'}">${b.predicted!==null?b.predicted+'%':'—'}</td>
+      <td>${trend}</td>
+      <td style="font-size:11.5px">${cycleTxt}<div style="color:var(--muted);font-size:10.5px">${fmtDue(b.nextDueDate)}</div></td>
+      <td>${statusBadge(b.fill)}</td>
+      <td>${decision}</td>
+      <td>${srcBadge}</td>
+      <td>${collectionProofCell}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="markCollected(${b.id})">✓ Collected</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('bin-table').innerHTML=`
+    <thead><tr><th>#</th><th>Location</th><th>Current Fill</th><th>AI Predicted</th><th>Trend</th><th>AI Cycle</th><th>Status</th><th>Decision</th><th>Source</th><th>Last Collected & Proof</th><th>Action</th></tr></thead>
+    <tbody>${tbody||'<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--muted)">No bins match current filters</td></tr>'}</tbody>`;
+}
+
+function markCollected(id) {
+  const b=bins.find(x=>x.id===id); if(!b) return;
+  b.fill=Math.floor(Math.random()*10)+2;
+  b.history.push(b.fill); if(b.history.length>8) b.history.shift();
+  b.predicted=null; b.lastCollected='Today';
+  addActivity('✅',`Bin #${id} marked as collected`,Date.now());
+  refreshAllUI(); toast(`✅ Bin #${id} marked as collected`,'green');
+}
+
+// ═══════════════════════════════════════
+//  BIN ADD MODAL
+// ═══════════════════════════════════════
+function openAddBinModal() { document.getElementById('add-bin-modal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function addBin() {
+  const name=document.getElementById('new-name').value.trim();
+  const lat=parseFloat(document.getElementById('new-lat').value);
+  const lng=parseFloat(document.getElementById('new-lng').value);
+  const fill=parseInt(document.getElementById('new-fill').value)||30;
+  const zone=document.getElementById('new-zone').value;
+  if(!name||isNaN(lat)||isNaN(lng)){toast('⚠ Please fill all required fields','amber');return;}
+  const id=bins.reduce((max, b) => Math.max(max, b.id || 0), 0) + 1;
+  const nb={
+    id,
+    name,
+    lat,
+    lng,
+    fill,
+    history:[fill],
+    predicted:null,
+    zone,
+    lastCollected:'Today',
+    collectionStatus: 'idle',
+    createdAt: Date.now()
+  };
+  bins.push(nb);
+  if(mapInited) addMapMarker(nb);
+  closeModal('add-bin-modal');
+  renderBinTable(); refreshAllUI();
+  document.getElementById('new-name').value='';
+
+  if (window.db && window.fbDoc && window.fbSetDoc) {
+    try {
+      await window.fbSetDoc(window.fbDoc(window.db, 'bins', String(id)), nb);
+      toast(`✅ Bin #${id} "${name}" added and synced to Firestore`,'green');
+    } catch (err) {
+      console.error("Firestore addBin error:", err);
+      toast(`⚠️ Bin added locally, Firestore sync failed: ${err.message}`,'amber');
+    }
+  } else {
+    toast(`✅ Bin #${id} "${name}" added`,'green');
+  }
+}
+
+// ═══════════════════════════════════════
+//  LOG
+// ═══════════════════════════════════════
+let logFilter='all';
+function renderLog(f) {
+  logFilter=f;
+  const data=f==='all'?collectionLog:collectionLog.filter(r=>r.status===f);
+  const rows=data.map(r=>{
+    const badge=r.status==='completed'?'badge-green':r.status==='partial'?'badge-amber':'badge-red';
+    return `<tr>
+      <td class="mono" style="color:var(--muted);font-weight:600">${r.id}</td>
+      <td>${r.date}</td>
+      <td class="mono">${r.time}</td>
+      <td style="font-weight:600">${r.bins}</td>
+      <td class="mono">${r.dist} km</td>
+      <td class="mono">${r.duration}</td>
+      <td class="mono" style="color:#D97706;font-weight:600">${r.fuel}</td>
+      <td>${r.driver}</td>
+      <td><span class="badge ${badge}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('log-table').innerHTML=`
+    <thead><tr><th>Run ID</th><th>Date</th><th>Time</th><th>Bins</th><th>Distance</th><th>Duration</th><th>Fuel Cost</th><th>Driver</th><th>Status</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--muted)">No records</td></tr>'}</tbody>`;
+
+  // Render Driver Collection Proofs Table
+  const collectedBins = bins.filter(b => b.lastCollectedPhoto || b.collectionStatus === 'collected');
+  const countBadge = document.getElementById('driver-proofs-count');
+  if (countBadge) countBadge.textContent = `${collectedBins.length} verified`;
+
+  const proofRows = collectedBins.map(b => {
+    const timeStr = b.lastCollectedAt ? new Date(b.lastCollectedAt).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : (b.lastCollected || 'Recent');
+    return `<tr>
+      <td><span class="mono" style="color:var(--muted);font-weight:600">#${String(b.id).padStart(2,'0')}</span></td>
+      <td><div style="font-weight:600">${b.name}</div><div style="font-size:11px;color:var(--muted)">${b.zone} Zone</div></td>
+      <td>
+        ${b.lastCollectedPhoto ? `<img src="${b.lastCollectedPhoto}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;cursor:pointer;border:1.5px solid #16A34A;box-shadow:0 1px 3px rgba(0,0,0,0.1)" onclick="openCollectionProofLightbox(${b.id})" title="Click to inspect photo">` : '<span style="color:var(--muted)">—</span>'}
+      </td>
+      <td><span style="font-weight:600;color:var(--text)">${b.lastCollectedBy || 'Driver'}</span></td>
+      <td><span class="mono" style="font-size:12px;color:var(--muted)">${timeStr}</span></td>
+      <td><span class="badge badge-green">✓ Verified Cleared</span></td>
+      <td><button class="btn btn-secondary btn-sm" onclick="openCollectionProofLightbox(${b.id})">🔍 Inspect Proof</button></td>
+    </tr>`;
+  }).join('');
+
+  const proofTable = document.getElementById('driver-proofs-table');
+  if (proofTable) {
+    proofTable.innerHTML = `
+      <thead><tr><th>Bin #</th><th>Location</th><th>Proof Photo</th><th>Collected By</th><th>Timestamp</th><th>Status</th><th>Inspection</th></tr></thead>
+      <tbody>${proofRows || '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">No driver collection proofs recorded yet today.</td></tr>'}</tbody>
+    `;
+  }
+}
+function filterLog(f,el) {
+  document.querySelectorAll('.log-filter').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); renderLog(f);
+}
+function exportLog() {
+  if (!collectionLog || !collectionLog.length) {
+    toast('⚠ No log records to export', 'amber');
+    return;
+  }
+  const headers = [
+    'Run ID',
+    'Date',
+    'Time',
+    'Stops / Bins',
+    'Distance (km)',
+    'Duration',
+    'Fuel Cost',
+    'Driver',
+    'Status'
+  ];
+  const rows = collectionLog.map(r => [
+    `"${(r.id || '').replace(/"/g, '""')}"`,
+    `"${(r.date || '').replace(/"/g, '""')}"`,
+    `"${(r.time || '').replace(/"/g, '""')}"`,
+    r.bins || 0,
+    r.dist || 0,
+    `"${(r.duration || '').replace(/"/g, '""')}"`,
+    `"${(r.fuel || '').replace(/"/g, '""')}"`,
+    `"${(r.driver || '').replace(/"/g, '""')}"`,
+    `"${(r.status || '').replace(/"/g, '""')}"`
+  ].join(','));
+
+  const csvContent = [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `EcoRoute_Collection_Log_${dateStr}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1000);
+  toast(`↓ Exported ${collectionLog.length} runs to ${a.download}`, 'green');
+}
+
+function exportRoute() {
+  let routeData = currentOptimizedRoute;
+  if (!routeData) {
+    const pickup = getPickupBins();
+    if (!pickup.length) {
+      toast('⚠ No route generated yet — generate a route first', 'amber');
+      return;
+    }
+    const { route, dists } = nearestNeighbor(pickup);
+    routeData = { route, dists };
+  }
+
+  const { route, dists = [] } = routeData;
+  if (!route || !route.length) {
+    toast('⚠ No route data available to export', 'amber');
+    return;
+  }
+
+  const headers = [
+    'Stop Number',
+    'Stop Type',
+    'Location Name',
+    'Zone',
+    'Latitude',
+    'Longitude',
+    'Current Fill (%)',
+    'AI Predicted Fill (%)',
+    'Leg Distance (km)'
+  ];
+
+  const rows = route.map((r, i) => {
+    const isFirst = i === 0;
+    const isLast = i === route.length - 1;
+    const stopType = isFirst ? 'Depot Start' : (isLast ? 'Depot Return' : 'Bin Pickup');
+    const name = `"${(r.name || '').replace(/"/g, '""')}"`;
+    const zone = `"${(r.zone || (r.isDepot ? 'Depot' : 'Central')).replace(/"/g, '""')}"`;
+    const lat = r.lat !== undefined ? r.lat : '';
+    const lng = r.lng !== undefined ? r.lng : '';
+    const fill = r.isDepot ? '-' : (r.fill !== undefined ? r.fill + '%' : '-');
+    const pred = r.predicted !== null && r.predicted !== undefined ? r.predicted + '%' : '-';
+    const legDist = isFirst ? '0.00' : (dists && dists[i - 1] !== undefined ? Number(dists[i - 1]).toFixed(2) : '-');
+
+    return [
+      isFirst ? 'START' : (isLast ? 'RETURN' : i),
+      stopType,
+      name,
+      zone,
+      lat,
+      lng,
+      fill,
+      pred,
+      legDist
+    ].join(',');
+  });
+
+  const csvContent = [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `EcoRoute_OptimizedRoute_${dateStr}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1000);
+  toast(`↓ Exported ${route.length} route stops to ${a.download}`, 'green');
+}
+
+// ═══════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════
+function saveSettings() {
+  const newT=parseInt(document.getElementById('setting-threshold').value);
+  updateThreshold(newT);
+  addActivity('⚙','Settings updated',Date.now());
+  toast('✅ Settings saved successfully','green');
+}
+
+// ═══════════════════════════════════════
+//  CITIZEN REPORTS AUDIT & PHOTO VERIFICATION
+// ═══════════════════════════════════════
+let reportsFilter = 'all';
+
+function setReportsFilter(filter, el) {
+  reportsFilter = filter;
+  document.querySelectorAll('#view-reports .log-filter').forEach(btn => btn.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderCitizenReports();
+}
+
+function updateReportsBadge() {
+  const pendingCount = cachedReports.filter(r => !r.flagged && !r.verified).length;
+  const verifiedCount = cachedReports.filter(r => r.verified).length;
+  const flaggedCount = cachedReports.filter(r => r.flagged).length;
+
+  const totalEl = document.getElementById('reports-total-badge');
+  const verEl = document.getElementById('reports-verified-badge');
+  const flagEl = document.getElementById('reports-flagged-badge');
+  const badgeEl = document.getElementById('reports-badge');
+
+  if (totalEl) totalEl.textContent = `Total: ${cachedReports.length}`;
+  if (verEl) verEl.textContent = `Verified: ${verifiedCount}`;
+  if (flagEl) flagEl.textContent = `Flagged: ${flaggedCount}`;
+
+  if (badgeEl) {
+    if (pendingCount > 0) {
+      badgeEl.textContent = pendingCount;
+      badgeEl.style.display = 'inline-block';
+    } else {
+      badgeEl.style.display = 'none';
+    }
+  }
+}
+
+function renderCitizenReports() {
+  const container = document.getElementById('reports-container');
+  if (!container) return;
+
+  const search = (document.getElementById('reports-search')?.value || '').toLowerCase().trim();
+
+  // Sort newest first
+  let list = [...cachedReports].sort((a, b) => (b.ts || b.timestamp || 0) - (a.ts || a.timestamp || 0));
+
+  if (reportsFilter === 'pending') {
+    list = list.filter(r => !r.flagged && !r.verified);
+  } else if (reportsFilter === 'verified') {
+    list = list.filter(r => r.verified);
+  } else if (reportsFilter === 'flagged') {
+    list = list.filter(r => r.flagged);
+  }
+
+  if (search) {
+    list = list.filter(r => {
+      const bName = (r.binName || ('Bin #' + r.binId)).toLowerCase();
+      const rName = (r.reporterName || '').toLowerCase();
+      const rPhone = (r.reporterPhone || '').toLowerCase();
+      return bName.includes(search) || rName.includes(search) || rPhone.includes(search);
+    });
+  }
+
+  updateReportsBadge();
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column: 1 / -1; padding: 50px 20px;">
+        <div class="e-icon">📷</div>
+        <p>No citizen reports found matching current filter.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(r => {
+    const binTitle = r.binName || `Bin #${r.binId || '?'}`;
+    const d = new Date(r.ts || r.timestamp || Date.now());
+    const dateStr = d.toLocaleDateString('en-IN', {day:'2-digit', month:'short'}) + ' · ' + d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+    const color = r.fill >= 80 ? '#DC2626' : r.fill >= 50 ? '#D97706' : '#15803D';
+    const isFlagged = !!r.flagged;
+    const isVerified = !!r.verified;
+
+    let cardCls = 'report-card';
+    if (isFlagged) cardCls += ' is-flagged';
+    if (isVerified) cardCls += ' is-verified';
+
+    const statusBadge = isFlagged
+      ? '<span class="badge badge-red">🚩 Flagged Fake</span>'
+      : isVerified
+      ? '<span class="badge badge-green">✓ Verified</span>'
+      : '<span class="badge badge-amber">⏳ Pending</span>';
+
+    const thumbHtml = r.photoData
+      ? `<div class="report-thumb-wrap" onclick="openPhotoLightbox('${r.id}')" title="Click to view photo proof">
+           <img src="${r.photoData}" alt="Bin Photo" />
+           <span class="report-thumb-badge">🔍 Zoom</span>
+         </div>`
+      : `<div class="report-thumb-wrap" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:26px" title="No photo uploaded">📷</div>`;
+
+    const phoneHtml = r.reporterPhone
+      ? `<div class="report-detail-row"><span>📞</span> <b>${r.reporterPhone}</b></div>`
+      : `<div class="report-detail-row" style="color:var(--muted)"><span>📞</span> <span>—</span></div>`;
+
+    return `
+      <div class="${cardCls}" id="report-card-${r.id}">
+        <div class="report-header">
+          <div>
+            <div class="report-bin-title">📍 ${binTitle}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">ID: <span class="mono">${r.id}</span> · ${dateStr}</div>
+          </div>
+          <div>${statusBadge}</div>
+        </div>
+
+        <div class="report-body">
+          ${thumbHtml}
+          <div class="report-details">
+            <div>
+              <div class="report-detail-row"><span>👤</span> <b>${r.reporterName || 'Anonymous Citizen'}</b></div>
+              ${phoneHtml}
+            </div>
+            <div>
+              <div class="report-detail-row" style="margin-bottom:2px">
+                <span>AI Fill:</span>
+                <span style="color:${color};font-weight:700;font-family:var(--mono);font-size:13px">${r.fill}%</span>
+                <span class="badge badge-grey" style="font-size:9.5px;padding:1px 5px">${r.confidence || 'standard'}</span>
+              </div>
+              <div class="fill-track" style="height:5px"><div class="fill-bar" style="width:${r.fill}%;background:${color}"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-actions">
+          <button class="btn btn-sm btn-verify" onclick="verifyReport('${r.id}')" ${isVerified ? 'disabled' : ''}>
+            ${isVerified ? '✓ Verified' : '✓ Verify'}
+          </button>
+          <button class="btn btn-sm btn-flag" onclick="flagReport('${r.id}')" ${isFlagged ? 'disabled' : ''}>
+            ${isFlagged ? '🚩 Flagged' : '🚩 Flag as fake'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function verifyReport(id) {
+  const rep = cachedReports.find(r => r.id === id);
+  if (!rep) return;
+  rep.verified = true;
+  rep.flagged = false;
+  rep.status = 'verified';
+  saveReportOverride(id, { verified: true, flagged: false });
+
+  // 1. Update report in Firestore
+  if (window.db && window.fbDoc && (window.fbUpdateDoc || window.fbSetDoc)) {
+    try {
+      const repPayload = {
+        verified: true,
+        flagged: false,
+        status: 'verified',
+        verifiedAt: Date.now()
+      };
+      if (window.fbSetDoc) {
+        await window.fbSetDoc(window.fbDoc(window.db, 'reports', String(id)), repPayload, { merge: true });
+      } else {
+        await window.fbUpdateDoc(window.fbDoc(window.db, 'reports', String(id)), repPayload);
+      }
+    } catch (err) {
+      console.warn('Firestore report verification update notice:', err);
+    }
+  }
+
+  // 2. Dispatch verified report to target bin so Driver Portal reflects it for pickup immediately
+  const targetBin = bins.find(b => Number(b.id) === Number(rep.binId) || String(b.id) === String(rep.binId) || b.name === rep.binName);
+  if (targetBin) {
+    const reportFill = Number(rep.fill) != null && !isNaN(Number(rep.fill)) ? Number(rep.fill) : 85;
+    targetBin.fill = reportFill;
+    targetBin.collectionStatus = 'pending'; // Flagged for immediate driver pickup
+    targetBin.lastCollectedPhoto = null;    // Clear previous collection photo
+    targetBin.reportSource = 'citizen';
+    targetBin.lastReportTs = rep.ts || Date.now();
+    targetBin.lastVerifiedReportId = id;
+    if (!targetBin.history) targetBin.history = [];
+    targetBin.history.push(reportFill);
+    if (targetBin.history.length > 8) targetBin.history.shift();
+
+    if (window.db && window.fbDoc && (window.fbSetDoc || window.fbUpdateDoc)) {
+      try {
+        const binPayload = {
+          fill: reportFill,
+          collectionStatus: 'pending',
+          lastCollectedPhoto: null,
+          reportSource: 'citizen',
+          lastReportTs: targetBin.lastReportTs,
+          history: targetBin.history
+        };
+        if (window.fbSetDoc) {
+          await window.fbSetDoc(window.fbDoc(window.db, 'bins', String(targetBin.id)), binPayload, { merge: true });
+        } else {
+          await window.fbUpdateDoc(window.fbDoc(window.db, 'bins', String(targetBin.id)), binPayload);
+        }
+        console.log(`✓ Bin ${targetBin.id} (${targetBin.name}) set to pending pickup in Firestore`);
+      } catch (binErr) {
+        console.error('Failed to update bin collectionStatus in Firestore:', binErr);
+      }
+    }
+  }
+
+  toast(`✓ Report for ${rep.binName || (targetBin ? targetBin.name : 'Bin')} verified — dispatched to Driver Portal!`, 'green');
+  runCycleDetection();
+  refreshAllUI();
+}
+
+async function flagReport(id) {
+  const rep = cachedReports.find(r => r.id === id);
+  if (!rep) return;
+  rep.flagged = true;
+  rep.verified = false;
+  rep.status = 'flagged';
+  saveReportOverride(id, { verified: false, flagged: true });
+
+  if (window.db && window.fbDoc && (window.fbUpdateDoc || window.fbSetDoc)) {
+    try {
+      const repPayload = {
+        flagged: true,
+        verified: false,
+        status: 'flagged',
+        flaggedAt: Date.now()
+      };
+      if (window.fbSetDoc) {
+        await window.fbSetDoc(window.fbDoc(window.db, 'reports', String(id)), repPayload, { merge: true });
+      } else {
+        await window.fbUpdateDoc(window.fbDoc(window.db, 'reports', String(id)), repPayload);
+      }
+    } catch (err) {
+      console.warn('Firestore report flag update notice:', err);
+    }
+  }
+
+  // Revert bin if this was the only report marking it full
+  const targetBin = bins.find(b => Number(b.id) === Number(rep.binId) || String(b.id) === String(rep.binId) || b.name === rep.binName);
+  if (targetBin) {
+    const validReports = cachedReports.filter(r => (Number(r.binId) === Number(targetBin.id) || r.binName === targetBin.name) && !r.flagged && r.id !== id);
+    if (!validReports.length) {
+      targetBin.reportSource = 'sim';
+      targetBin.collectionStatus = 'idle';
+      targetBin.fill = targetBin.history && targetBin.history.length > 1 ? targetBin.history[0] : 30;
+      if (window.db && window.fbDoc && (window.fbSetDoc || window.fbUpdateDoc)) {
+        try {
+          const binPayload = {
+            fill: targetBin.fill,
+            collectionStatus: 'idle',
+            reportSource: 'sim'
+          };
+          if (window.fbSetDoc) {
+            await window.fbSetDoc(window.fbDoc(window.db, 'bins', String(targetBin.id)), binPayload, { merge: true });
+          } else {
+            await window.fbUpdateDoc(window.fbDoc(window.db, 'bins', String(targetBin.id)), binPayload);
+          }
+        } catch (e) { console.warn(e); }
+      }
+    }
+  }
+
+  toast(`🚩 Report for ${rep.binName || 'Bin'} flagged as fake`, 'red');
+  runCycleDetection();
+  refreshAllUI();
+}
+
+function openPhotoLightbox(id) {
+  const rep = cachedReports.find(r => r.id === id);
+  if (!rep) return;
+  const modal = document.getElementById('photo-lightbox');
+  const img = document.getElementById('lightbox-img');
+  const title = document.getElementById('lightbox-title');
+  const sub = document.getElementById('lightbox-sub');
+  const meta = document.getElementById('lightbox-meta');
+
+  if (title) title.textContent = `${rep.binName || ('Bin #' + rep.binId)} — Photo Evidence`;
+  if (sub) sub.textContent = `Reporter: ${rep.reporterName || 'Anonymous'} · ${rep.reporterPhone ? '📞 ' + rep.reporterPhone : 'Phone not provided'}`;
+  if (img) {
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200" viewBox="0 0 360 200"><rect width="360" height="200" fill="%231e293b"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%2394a3b8" font-size="14" font-family="sans-serif">Photo Not Available / Corrupted</text></svg>';
+    };
+    img.src = rep.photoData || '';
+  }
+
+  const d = new Date(rep.ts || rep.timestamp || Date.now());
+  const dateStr = d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) + ' ' + d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+  const color = rep.fill >= 80 ? '#DC2626' : rep.fill >= 50 ? '#D97706' : '#15803D';
+
+  if (meta) {
+    meta.innerHTML = `
+      <span>📅 ${dateStr}</span>
+      <span>AI Estimated Fill: <b style="color:${color}">${rep.fill}%</b> (${rep.confidence || 'standard'} confidence)</span>
+    `;
+  }
+  if (modal) modal.classList.add('show');
+}
+
+function closePhotoLightbox() {
+  const modal = document.getElementById('photo-lightbox');
+  if (modal) modal.classList.remove('show');
+  const img = document.getElementById('lightbox-img');
+  if (img) img.src = '';
+}
+
+function openCollectionProofLightbox(id) {
+  const b = bins.find(x => x.id === id);
+  if (!b || !b.lastCollectedPhoto) return;
+  const modal = document.getElementById('photo-lightbox');
+  const img = document.getElementById('lightbox-img');
+  const title = document.getElementById('lightbox-title');
+  const sub = document.getElementById('lightbox-sub');
+  const meta = document.getElementById('lightbox-meta');
+
+  if (title) title.textContent = `${b.name} — Driver Collection Proof`;
+  if (sub) sub.textContent = `Driver: ${b.lastCollectedBy || 'Field Driver'} · Status: Verified Cleared`;
+  if (img) {
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200" viewBox="0 0 360 200"><rect width="360" height="200" fill="%231e293b"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%2394a3b8" font-size="14" font-family="sans-serif">Collection Proof Image Not Available</text></svg>';
+    };
+    img.src = b.lastCollectedPhoto;
+  }
+
+  const d = b.lastCollectedAt ? new Date(b.lastCollectedAt) : new Date();
+  const dateStr = d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) + ' ' + d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+
+  if (meta) {
+    meta.innerHTML = `
+      <span>📅 ${dateStr}</span>
+      <span style="color:#15803D;font-weight:600">✓ Bin Cleared & Verified (Fill: ${b.fill}%)</span>
+    `;
+  }
+  if (modal) modal.classList.add('show');
+}
+
+
+// ═══════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════
+function toast(msg, type='green') {
+  const el=document.getElementById('toast');
+  const icon=document.getElementById('toast-icon');
+  const iconMap={green:'✅',amber:'⚠️',red:'❌',blue:'ℹ️'};
+  icon.textContent=iconMap[type]||'•';
+  document.getElementById('toast-msg').textContent=msg;
+  el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+// ═══════════════════════════════════════
+//  REFRESH ALL
+// ═══════════════════════════════════════
+function refreshAllUI() {
+  runCycleDetection();
+  if(currentView==='dashboard') renderDashboard();
+  if(currentView==='bins') renderBinTable();
+  if(currentView==='reports') renderCitizenReports();
+  if(currentView==='map') { refreshMapMarkers(); updateMapFilterCounts(); }
+  if(currentView==='log') renderLog(logFilter);
+  if(currentView==='analytics') renderAnalytics();
+  updateMapFilterCounts();
+  refreshMapMarkers();
+  updateReportsBadge();
+  // always refresh notif pip
+  const c=bins.filter(b=>b.fill>=threshold).length;
+  document.getElementById('notif-pip').style.display=c?'block':'none';
+}
+
+// ═══════════════════════════════════════
+//  INIT & REAL-TIME LISTENERS
+// ═══════════════════════════════════════
+runCycleDetection();
+renderDashboard();
+
+// live-sync: Firestore onSnapshot real-time listener on the "reports" collection
+let reportsListenerUnsubscribe = null;
+function setupReportsListener() {
+  if (!window.db || !window.fbOnSnapshot || !window.fbCollection) return;
+  if (reportsListenerUnsubscribe) return;
+  reportsListenerUnsubscribe = window.fbOnSnapshot(window.fbCollection(window.db, 'reports'), snapshot => {
+    cachedReports = snapshot.docs.map(doc => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        ...d,
+        ts: d.timestamp || d.ts || Date.now()
+      };
+    });
+    cachedReports.sort((a,b) => (b.ts || b.timestamp || 0) - (a.ts || a.timestamp || 0));
+    applyReportOverrides(cachedReports);
+    const found = runCycleDetection(cachedReports);
+    if (found) {
+      addActivity('📷','New citizen photo report received',Date.now());
+      toast('📷 New citizen report received — bin & route updated','blue');
+    }
+    refreshAllUI();
+  }, error => {
+    console.error("Firestore onSnapshot error:", error);
+  });
+}
+
+// live-sync: Firestore onSnapshot real-time listener on the "bins" collection (Driver collections)
+let binsListenerUnsubscribe = null;
+function setupBinsListener() {
+  if (!window.db || !window.fbOnSnapshot || !window.fbCollection) return;
+  if (binsListenerUnsubscribe) return;
+  binsListenerUnsubscribe = window.fbOnSnapshot(window.fbCollection(window.db, 'bins'), snapshot => {
+    let anyChanged = false;
+    snapshot.forEach(docSnap => {
+      const data = docSnap.data();
+      const b = bins.find(x => x.id === data.id || String(x.id) === docSnap.id);
+      if (b) {
+        if (data.lastCollectedPhoto && data.lastCollectedPhoto !== b.lastCollectedPhoto) {
+          toast(`🚚 Collection verified by ${data.lastCollectedBy || 'Driver'}: ${b.name}`, 'green');
+          addActivity('🚚', `Driver ${data.lastCollectedBy || 'Field Driver'} collected ${b.name}`, Date.now());
+        }
+        Object.assign(b, data);
+        anyChanged = true;
+      }
+    });
+    if (anyChanged) {
+      refreshAllUI();
+    }
+  }, error => {
+    console.error("Firestore bins onSnapshot error:", error);
+  });
+}
+
+window.onFirebaseReady = function() {
+  setupReportsListener();
+  setupBinsListener();
+  loadCitizenReports().then(reps => {
+    runCycleDetection(reps);
+    refreshAllUI();
+  });
+};
+
+// ═══════════════════════════════════════
+//  AUTHENTICATION (LOGIN / LOGOUT)
+// ═══════════════════════════════════════
+async function handleLogin(event) {
+  if (event) event.preventDefault();
+  const emailInput = document.getElementById('login-email');
+  const passInput = document.getElementById('login-password');
+  const errDiv = document.getElementById('login-error');
+  const submitBtn = document.getElementById('login-submit-btn');
+
+  const email = emailInput ? emailInput.value.trim() : '';
+  const pass = passInput ? passInput.value : '';
+
+  if (!email || !pass) {
+    if (errDiv) {
+      errDiv.textContent = 'Please enter both email and password.';
+      errDiv.style.display = 'block';
+    }
+    return;
+  }
+
+  if (errDiv) errDiv.style.display = 'none';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Verifying credentials...';
+  }
+
+  try {
+    if (!window.auth || !window.fbSignInWithEmailAndPassword) {
+      throw new Error('Firebase Auth is still initializing. Please wait a moment.');
+    }
+    const cred = await window.fbSignInWithEmailAndPassword(window.auth, email, pass);
+    if (window.db && window.fbGetDoc && window.fbDoc) {
+      const uSnap = await window.fbGetDoc(window.fbDoc(window.db, "users", cred.user.uid));
+      if (!uSnap.exists() || uSnap.data().role !== 'staff') {
+        await window.fbSignOut(window.auth);
+        throw new Error("Access Denied: Account does not have VMC Municipal Staff credentials.");
+      }
+    }
+    toast('✅ Welcome back! Signed in as ' + email, 'green');
+  } catch (err) {
+    console.error('Login error:', err);
+    if (errDiv) {
+      let msg = 'Authentication failed. Please check your credentials.';
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+        msg = 'Invalid email or password.';
+      } else if (err.code === 'auth/too-many-requests') {
+        msg = 'Access temporarily disabled due to many failed attempts. Try again later or reset password.';
+      } else if (err.message) {
+        msg = err.message;
+      }
+      errDiv.textContent = msg;
+      errDiv.style.display = 'block';
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '🔐 Sign In to Dashboard';
+    }
+  }
+}
+
+async function handleLogout() {
+  try {
+    if (reportsListenerUnsubscribe) {
+      reportsListenerUnsubscribe();
+      reportsListenerUnsubscribe = null;
+    }
+    if (binsListenerUnsubscribe) {
+      binsListenerUnsubscribe();
+      binsListenerUnsubscribe = null;
+    }
+    cachedReports = [];
+    if (window.auth && window.fbSignOut) {
+      await window.fbSignOut(window.auth);
+    }
+    const loginScreen = document.getElementById('login-screen');
+    if (loginScreen) loginScreen.style.display = 'flex';
+    const staffEmail = document.getElementById('staff-user-email');
+    if (staffEmail) staffEmail.textContent = 'Not signed in';
+    toast('👋 Signed out successfully', 'blue');
+  } catch (err) {
+    console.error('Logout error:', err);
+    toast('Logout error: ' + err.message, 'red');
+  }
+}
+</script>
+</body>
+</html>

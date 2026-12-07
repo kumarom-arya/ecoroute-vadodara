@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoRoute AI · VMC Driver Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --bg-dark: #090d16;
+    --bg-card: #121826;
+    --bg-card-hover: #182235;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-accent: rgba(16, 185, 129, 0.3);
+    --primary: #10b981;
+    --primary-glow: rgba(16, 185, 129, 0.25);
+    --accent: #3b82f6;
+    --accent-glow: rgba(59, 130, 246, 0.25);
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --font-main: 'Outfit', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: var(--font-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* LOGIN SCREEN OVERLAY */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 20%, #172554 0%, #090d16 80%);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .login-card {
+    background: rgba(18, 24, 38, 0.85);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 440px;
+    padding: 36px 32px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .login-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .login-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--primary);
+    border: 1px solid var(--border-accent);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .login-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+
+  .login-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  .form-group {
+    margin-bottom: 18px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #fff;
+    font-family: var(--font-main);
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 10px 15px -3px var(--primary-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 20px -3px var(--primary-glow);
+    filter: brightness(1.05);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .login-err {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  /* TOP NAVIGATION */
+  .top-nav {
+    background: rgba(18, 24, 38, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, #10b981, #047857);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 4px 10px var(--primary-glow);
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .driver-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+
+  .driver-info {
+    text-align: right;
+  }
+
+  .driver-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .driver-role {
+    font-size: 10px;
+    color: var(--primary);
+    font-family: var(--font-mono);
+  }
+
+  .btn-logout {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-logout:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+  }
+
+  /* MAIN CONTAINER */
+  .main-container {
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 20px;
+    flex: 1;
+  }
+
+  /* KPI STATS */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .kpi-icon.due { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+  .kpi-icon.done { background: rgba(16, 185, 129, 0.15); color: var(--primary); }
+  .kpi-icon.total { background: rgba(59, 130, 246, 0.15); color: var(--accent); }
+
+  .kpi-details h4 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+  }
+
+  .kpi-details .num {
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  /* CONTROLS & TABS */
+  .control-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .tab-group {
+    display: flex;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 7px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--primary);
+    border: 1px solid var(--border-accent);
+  }
+
+  .search-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #fff;
+    font-size: 13px;
+    font-family: var(--font-main);
+    width: 240px;
+  }
+
+  .search-box:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  /* BINS GRID */
+  .bins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+  }
+
+  .bin-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bin-card:hover {
+    background: var(--bg-card-hover);
+    transform: translateY(-3px);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5);
+  }
+
+  .bin-card.critical {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.06) 0%, var(--bg-card) 60%);
+  }
+
+  .bin-card.collected {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, var(--bg-card) 60%);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .bin-meta-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .bin-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 2px;
+  }
+
+  .bin-zone {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .pill-due { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .pill-collected { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .pill-normal { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.2); }
+
+  /* GAUGE & FILL */
+  .fill-row {
+    margin: 14px 0;
+  }
+
+  .fill-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .fill-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .fill-bar-val {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+
+  .info-tag {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .card-action {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-collect {
+    width: 100%;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .btn-collect:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+  }
+
+  .btn-collected-done {
+    width: 100%;
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--primary);
+    border: 1px solid var(--border-accent);
+    border-radius: 9px;
+    padding: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .proof-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+
+  .proof-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+  }
+
+  .proof-info {
+    font-size: 11px;
+    line-height: 1.3;
+    color: #cbd5e1;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(12px);
+    z-index: 12000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal-card {
+    background: #151c2c;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    max-width: 480px;
+    width: 100%;
+    padding: 28px 24px;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85);
+    animation: fadeIn 0.25s ease;
+  }
+
+  .modal-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .modal-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  .upload-area {
+    border: 2px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    padding: 24px 16px;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .upload-area:hover {
+    border-color: var(--primary);
+    background: rgba(16, 185, 129, 0.04);
+  }
+
+  .preview-wrap {
+    text-align: center;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .preview-img {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 12px;
+    border: 1px solid var(--border-accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    border-radius: 9px;
+    padding: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-submit-proof {
+    flex: 2;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border: none;
+    color: white;
+    border-radius: 9px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* TOAST NOTIFICATIONS */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #1e293b;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 20000;
+  }
+
+  #toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-badge">🚚 Vadodara Municipal Corporation</div>
+      <h2 class="login-title">Driver Operations Portal</h2>
+      <p class="login-subtitle">Sign in to view collection routes and submit proof</p>
+    </div>
+
+    <form id="driver-login-form" onsubmit="handleDriverLogin(event)">
+      <div id="login-err" class="login-err"></div>
+
+      <div class="form-group">
+        <label class="form-label" for="login-email">Driver Email</label>
+        <input type="email" id="login-email" class="form-input" required placeholder="driver1@vmc-demo.com" value="driver1@vmc-demo.com">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="login-pass">Password</label>
+        <input type="password" id="login-pass" class="form-input" required placeholder="••••••••">
+      </div>
+
+      <button type="submit" id="btn-login-submit" class="btn-primary">
+        <span>🔐 Sign In to Driver Console</span>
+      </button>
+    </form>
+
+    <div style="margin-top:22px; padding-top:14px; border-top:1px solid var(--border); text-align:center;">
+      <span style="font-size:11px; color:var(--text-muted)">
+        Driver credentials are provided by VMC Waste Logistics Admin.
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- TOP NAV -->
+<header class="top-nav">
+  <div class="brand-group">
+    <div class="brand-icon">🚚</div>
+    <div class="brand-text">
+      <span class="brand-name">EcoRoute Driver</span>
+      <span class="brand-sub">VMC Municipal Solid Waste</span>
+    </div>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div class="driver-badge">
+      <div class="driver-info">
+        <div id="driver-display-name" class="driver-name">Driver</div>
+        <div id="driver-display-role" class="driver-role">VMC Field Driver</div>
+      </div>
+      <button class="btn-logout" onclick="handleDriverLogout()">Sign Out</button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN APP -->
+<main class="main-container">
+  <!-- KPI STATS -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-icon due">⚠️</div>
+      <div class="kpi-details">
+        <h4>Due for Collection</h4>
+        <div id="kpi-due-count" class="num">0</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon done">✓</div>
+      <div class="kpi-details">
+        <h4>Collected Today</h4>
+        <div id="kpi-collected-count" class="num">0</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon total">📊</div>
+      <div class="kpi-details">
+        <h4>Monitored Ward Bins</h4>
+        <div id="kpi-total-bins" class="num">12</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS & FILTER TABS -->
+  <div class="control-bar">
+    <div class="tab-group">
+      <button class="tab-btn active" id="tab-due" onclick="setFilter('due')">🚨 Due for Collection</button>
+      <button class="tab-btn" id="tab-all" onclick="setFilter('all')">🗺️ All Bins</button>
+      <button class="tab-btn" id="tab-collected" onclick="setFilter('collected')">✅ Collected Today</button>
+    </div>
+    <input type="text" id="bin-search" class="search-box" placeholder="🔍 Search by bin or ward..." oninput="renderBins()">
+  </div>
+
+  <!-- BINS CONTAINER -->
+  <div id="bins-container" class="bins-grid">
+    <!-- Rendered dynamically -->
+  </div>
+</main>
+
+<!-- COLLECTION PROOF MODAL -->
+<div id="collect-modal" class="modal-overlay">
+  <div class="modal-card">
+    <h3 id="modal-bin-name" class="modal-title">Confirm Collection</h3>
+    <p id="modal-bin-sub" class="modal-subtitle">Submit photo proof to clear this bin and notify the citizen</p>
+
+    <!-- Upload area -->
+    <div id="upload-dropzone" class="upload-area" onclick="document.getElementById('proof-photo-input').click()">
+      <div style="font-size:32px; margin-bottom:8px;">📸</div>
+      <div style="font-size:14px; font-weight:600; color:#fff;">Take or Upload Proof Photo</div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Camera capture recommended · compressed automatically</div>
+      <input type="file" id="proof-photo-input" accept="image/*" capture="environment" style="display:none;" onchange="handleProofPhoto(this)">
+    </div>
+
+    <!-- Preview area -->
+    <div id="proof-preview-wrap" class="preview-wrap">
+      <img id="proof-preview-img" class="preview-img" src="" alt="Proof Preview">
+      <div id="proof-size-badge" style="font-size:11px; color:var(--primary); font-family:var(--font-mono); margin-top:6px;"></div>
+    </div>
+
+    <div style="font-size:12px; color:#cbd5e1; background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom:12px;">
+      <div><strong>Operator:</strong> <span id="modal-driver-name">Ramesh Patel</span></div>
+      <div style="margin-top:3px;"><strong>Timestamp:</strong> <span id="modal-timestamp">Just now</span></div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-cancel" onclick="closeCollectModal()">Cancel</button>
+      <button type="button" id="btn-submit-proof" class="btn-submit-proof" onclick="submitCollectionProof()" disabled>
+        ✓ Confirm Pickup &amp; Notify
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX MODAL (CRIT-DP-01) -->
+<div id="driver-lightbox" class="modal-backdrop" onclick="if(event.target===this)closePhotoLightbox()">
+  <div class="modal-card" style="max-width:560px; padding:18px; text-align:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 id="driver-lightbox-title" style="font-size:15px; font-weight:700; color:#fff; margin:0;">Proof Photo</h3>
+      <button type="button" class="btn-cancel" style="padding:6px 12px; font-size:12px;" onclick="closePhotoLightbox()">✕ Close</button>
+    </div>
+    <div style="border-radius:10px; overflow:hidden; background:#000; border:1px solid var(--border); min-height:180px; display:flex; align-items:center; justify-content:center;">
+      <img id="driver-lightbox-img" src="" alt="Proof Preview" style="max-width:100%; max-height:70vh; object-fit:contain; display:block;" onerror="this.onerror=null; this.src=''; this.alt='No photo available';">
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <span id="toast-icon">ℹ️</span>
+  <span id="toast-msg">Notification message</span>
+</div>
+
+<!-- FIREBASE SDK V10 -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { 
+    getAuth, 
+    signInWithEmailAndPassword, 
+    signOut, 
+    onAuthStateChanged 
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { 
+    getFirestore, 
+    collection, 
+    doc, 
+    getDoc, 
+    setDoc, 
+    updateDoc, 
+    addDoc, 
+    query, 
+    where, 
+    orderBy, 
+    limit, 
+    getDocs, 
+    onSnapshot 
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { firebaseConfig } from "./firebase-config.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  window.auth = auth;
+  window.db = db;
+  window.fbSignInWithEmailAndPassword = signInWithEmailAndPassword;
+  window.fbSignOut = signOut;
+  window.fbOnAuthStateChanged = onAuthStateChanged;
+  window.fbDoc = doc;
+  window.fbGetDoc = getDoc;
+  window.fbUpdateDoc = updateDoc;
+  window.fbAddDoc = addDoc;
+  window.fbCollection = collection;
+  window.fbQuery = query;
+  window.fbWhere = where;
+  window.fbOrderBy = orderBy;
+  window.fbLimit = limit;
+  window.fbGetDocs = getDocs;
+  window.fbOnSnapshot = onSnapshot;
+
+  // Initialize auth listener
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        if (userSnap.exists()) {
+          const userData = userSnap.data();
+          if (userData.role === 'driver' || userData.role === 'staff') {
+            window.currentDriver = {
+              uid: user.uid,
+              name: userData.name || user.email,
+              email: user.email,
+              role: userData.role
+            };
+            onDriverAuthenticated();
+            return;
+          }
+        }
+        // Non-driver role session active on origin (e.g. Citizen logged in another tab)
+        // Keep driver console locked WITHOUT calling signOut(auth) so we don't break citizen session in other tabs
+        if (binsListenerUnsub) {
+          try { binsListenerUnsub(); } catch(e){}
+          binsListenerUnsub = null;
+        }
+        window.currentDriver = null;
+        const errDiv = document.getElementById('login-err');
+        if (errDiv) {
+          errDiv.innerHTML = `Access restricted: Current session (<b>${user.email}</b>) is not a VMC Field Driver account.<br><button type="button" class="btn-cancel" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="handleDriverLogout()">Sign Out Current Account</button>`;
+          errDiv.style.display = 'block';
+        }
+        document.getElementById('login-screen').style.display = 'flex';
+      } catch (err) {
+        console.error("Auth check error:", err);
+        showLoginError("Authentication error: " + err.message);
+      }
+    } else {
+      if (binsListenerUnsub) {
+        try { binsListenerUnsub(); } catch(e){}
+        binsListenerUnsub = null;
+      }
+      window.currentDriver = null;
+      document.getElementById('login-screen').style.display = 'flex';
+    }
+  });
+</script>
+
+<script>
+// ═══════════════════════════════════════
+// GLOBAL DRIVER PORTAL LOGIC
+// ═══════════════════════════════════════
+let allBins = [
+  {id:1,  name:"Alkapuri Circle",    lat:22.3119,lng:73.1723, zone:"West",    fill:45},
+  {id:2,  name:"Sayajigunj Market",  lat:22.3205,lng:73.1851, zone:"Central", fill:82},
+  {id:3,  name:"Fatehgunj Road",     lat:22.3302,lng:73.1887, zone:"North",   fill:35},
+  {id:4,  name:"Railway Station",    lat:22.3167,lng:73.1924, zone:"Central", fill:91},
+  {id:5,  name:"Manjalpur Cross",    lat:22.2763,lng:73.1892, zone:"South",   fill:55},
+  {id:6,  name:"Gotri Road",         lat:22.3382,lng:73.1654, zone:"North",   fill:68},
+  {id:7,  name:"Khanderao Market",   lat:22.3072,lng:73.1850, zone:"Central", fill:77},
+  {id:8,  name:"Productivity Rd",    lat:22.3245,lng:73.1600, zone:"North",   fill:22},
+  {id:9,  name:"Waghodia Road",      lat:22.3015,lng:73.2050, zone:"East",    fill:88},
+  {id:10, name:"Old Padra Road",     lat:22.2920,lng:73.1755, zone:"South",   fill:62},
+  {id:11, name:"Harni Road",         lat:22.3445,lng:73.2012, zone:"East",    fill:41},
+  {id:12, name:"Sama Road",          lat:22.3350,lng:73.2100, zone:"East",    fill:73},
+];
+
+let activeFilter = 'due';
+let targetBinForCollect = null;
+let currentProofBase64 = null;
+let binsListenerUnsub = null;
+
+function showToast(msg, icon='ℹ️') {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast-icon').textContent = icon;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function showLoginError(msg) {
+  const errDiv = document.getElementById('login-err');
+  errDiv.textContent = msg;
+  errDiv.style.display = 'block';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+async function handleDriverLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const btn = document.getElementById('btn-login-submit');
+
+  document.getElementById('login-err').style.display = 'none';
+  btn.disabled = true;
+  btn.innerHTML = 'Verifying credentials...';
+
+  try {
+    if (!window.auth || !window.fbSignInWithEmailAndPassword) {
+      throw new Error("Firebase Auth initializing. Please wait...");
+    }
+    const cred = await window.fbSignInWithEmailAndPassword(window.auth, email, pass);
+    if (window.db && window.fbGetDoc && window.fbDoc) {
+      const uSnap = await window.fbGetDoc(window.fbDoc(window.db, "users", cred.user.uid));
+      if (!uSnap.exists() || (uSnap.data().role !== 'driver' && uSnap.data().role !== 'staff')) {
+        await window.fbSignOut(window.auth);
+        throw new Error("Access denied: Account is not registered as a VMC Field Driver.");
+      }
+    }
+  } catch (err) {
+    console.error("Login error:", err);
+    let msg = "Invalid email or password.";
+    if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+      msg = "Invalid driver email or password.";
+    } else if (err.message) {
+      msg = err.message;
+    }
+    showLoginError(msg);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>🔐 Sign In to Driver Console</span>';
+  }
+}
+
+async function handleDriverLogout() {
+  if (binsListenerUnsub) {
+    try { binsListenerUnsub(); } catch(e) { console.warn("Error unhooking bins listener:", e); }
+    binsListenerUnsub = null;
+  }
+  if (reportsListenerUnsub) {
+    try { reportsListenerUnsub(); } catch(e) { console.warn("Error unhooking reports listener:", e); }
+    reportsListenerUnsub = null;
+  }
+  if (window.auth && window.fbSignOut) {
+    await window.fbSignOut(window.auth);
+  }
+  window.currentDriver = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  showToast("👋 Signed out from Driver Portal");
+}
+
+function onDriverAuthenticated() {
+  document.getElementById('login-screen').style.display = 'none';
+  const d = window.currentDriver;
+  if (d) {
+    document.getElementById('driver-display-name').textContent = d.name;
+    document.getElementById('driver-display-role').textContent = d.role === 'staff' ? 'Municipal Staff' : 'VMC Field Driver';
+  }
+  showToast(`🚚 Welcome, ${d.name}!`, '✅');
+  startBinsListener();
+  startReportsListener();
+}
+
+let reportsListenerUnsub = null;
+
+function isBinCollected(b) {
+  // A bin is truly "collected" only if marked collected AND its fill level is cleared (< 70%) AND not marked pending
+  return b.collectionStatus === 'collected' && (b.fill == null || b.fill < 70) && b.collectionStatus !== 'pending';
+}
+
+function isBinDue(b) {
+  if (isBinCollected(b)) return false;
+  return b.collectionStatus === 'pending' || (b.fill != null && b.fill >= 70);
+}
+
+function startBinsListener() {
+  if (!window.db || !window.fbOnSnapshot || !window.fbCollection) return;
+  if (binsListenerUnsub) binsListenerUnsub();
+
+  binsListenerUnsub = window.fbOnSnapshot(window.fbCollection(window.db, "bins"), (snap) => {
+    snap.forEach(docSnap => {
+      const data = docSnap.data();
+      const b = allBins.find(x => Number(x.id) === Number(data.id) || String(x.id) === docSnap.id);
+      if (b) {
+        Object.assign(b, data);
+      }
+    });
+    updateKPIs();
+    renderBins();
+  }, (err) => {
+    console.warn("Bins onSnapshot notice:", err);
+  });
+}
+
+function startReportsListener() {
+  if (!window.db || !window.fbOnSnapshot || !window.fbCollection) return;
+  if (reportsListenerUnsub) reportsListenerUnsub();
+
+  // Dual-channel sync: Listen to verified citizen reports directly so Driver Portal immediately reflects new verifications
+  reportsListenerUnsub = window.fbOnSnapshot(window.fbCollection(window.db, "reports"), (snap) => {
+    let changed = false;
+    snap.forEach(docSnap => {
+      const rep = docSnap.data();
+      if ((rep.verified === true || rep.status === 'verified') && !rep.flagged) {
+        const b = allBins.find(x => Number(x.id) === Number(rep.binId) || String(x.id) === String(rep.binId) || x.name === rep.binName);
+        if (b) {
+          const repTs = rep.timestamp || rep.ts || 0;
+          const lastCollectedAt = b.lastCollectedAt || 0;
+          if (repTs >= lastCollectedAt || !b.lastCollectedAt) {
+            const newFill = Number(rep.fill) != null && !isNaN(Number(rep.fill)) ? Number(rep.fill) : 85;
+            if (b.fill !== newFill || b.collectionStatus !== 'pending') {
+              b.fill = newFill;
+              b.collectionStatus = 'pending';
+              changed = true;
+            }
+          }
+        }
+      }
+    });
+    if (changed) {
+      updateKPIs();
+      renderBins();
+    }
+  }, (err) => {
+    console.warn("Reports onSnapshot in Driver Portal notice:", err);
+  });
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.getElementById('tab-due').classList.toggle('active', f === 'due');
+  document.getElementById('tab-all').classList.toggle('active', f === 'all');
+  document.getElementById('tab-collected').classList.toggle('active', f === 'collected');
+  renderBins();
+}
+
+function updateKPIs() {
+  const due = allBins.filter(isBinDue).length;
+  const done = allBins.filter(isBinCollected).length;
+  document.getElementById('kpi-due-count').textContent = due;
+  document.getElementById('kpi-collected-count').textContent = done;
+  document.getElementById('kpi-total-bins').textContent = allBins.length;
+}
+
+function renderBins() {
+  const search = document.getElementById('bin-search').value.toLowerCase();
+  const container = document.getElementById('bins-container');
+
+  let list = [...allBins];
+
+  if (activeFilter === 'due') {
+    list = list.filter(isBinDue);
+  } else if (activeFilter === 'collected') {
+    list = list.filter(isBinCollected);
+  }
+
+  if (search) {
+    list = list.filter(b => b.name.toLowerCase().includes(search) || (b.zone && b.zone.toLowerCase().includes(search)));
+  }
+
+  // Sort: highest fill first
+  list.sort((a,b) => (b.fill || 0) - (a.fill || 0));
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align:center; padding: 48px; background:var(--bg-card); border-radius:16px; border:1px dashed var(--border);">
+        <div style="font-size:36px; margin-bottom:8px;">🎉</div>
+        <div style="font-size:16px; font-weight:600; color:#fff;">No bins match the selected filter!</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">All scheduled bins in this view are clear.</div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = list.map(b => {
+    const isCollected = isBinCollected(b);
+    const isDue = isBinDue(b);
+    const cardClass = isCollected ? 'collected' : (b.fill >= 80 ? 'critical' : '');
+
+    const pillClass = isCollected ? 'pill-collected' : (isDue ? 'pill-due' : 'pill-normal');
+    const pillText = isCollected ? '✓ Collected' : (isDue ? '🚨 Due Pickup' : 'Normal');
+
+    const barColor = b.fill >= 80 ? '#ef4444' : (b.fill >= 50 ? '#f59e0b' : '#10b981');
+
+    return `
+      <div class="bin-card ${cardClass}">
+        <div>
+          <div class="card-top">
+            <div>
+              <span class="bin-meta-id">BIN-${String(b.id).padStart(3, '0')}</span>
+              <h3 class="bin-title">${b.name}</h3>
+              <div class="bin-zone">${b.zone || 'Vadodara'} Ward</div>
+            </div>
+            <span class="status-pill ${pillClass}">${pillText}</span>
+          </div>
+
+          <div class="fill-row">
+            <div class="fill-labels">
+              <span style="color:var(--text-muted)">Current Fill Level</span>
+              <span style="color:${barColor}; font-family:var(--font-mono); font-weight:700;">${b.fill || 0}%</span>
+            </div>
+            <div class="fill-bar-bg">
+              <div class="fill-bar-val" style="width: ${b.fill || 0}%; background: ${barColor};"></div>
+            </div>
+          </div>
+
+          <div class="info-tag">
+            <span>🕒</span>
+            <span>Last Cleared: ${b.lastCollected || 'Not recorded'}</span>
+          </div>
+
+          ${b.lastCollectedPhoto ? `
+            <div class="proof-preview-row">
+              <img src="${b.lastCollectedPhoto}" class="proof-thumb" alt="Proof" onclick="openPhotoPopup('${b.lastCollectedPhoto}', '${b.name}')">
+              <div class="proof-info">
+                <strong>Collected by:</strong> ${b.lastCollectedBy || 'Driver'}<br>
+                <span style="font-size:10px; color:var(--text-muted);">${b.lastCollectedAt ? new Date(b.lastCollectedAt).toLocaleTimeString() : ''}</span>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="card-action">
+          ${isCollected ? `
+            <button class="btn-collected-done" onclick="openCollectModal(${b.id})">
+              <span>✓</span>
+              <span>Collected · Click to Re-verify</span>
+            </button>
+          ` : isDue ? `
+            <button class="btn-collect" onclick="openCollectModal(${b.id})">
+              <span>📸</span>
+              <span>Mark as Collected</span>
+            </button>
+          ` : `
+            <button class="btn-collect" disabled style="opacity:0.5; cursor:not-allowed; background:var(--surface-light); color:var(--text-muted); border-color:var(--border);">
+              <span>⏳</span>
+              <span>Not Due (${b.fill}% Fill)</span>
+            </button>
+          `}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// COLLECTION PROOF MODAL & SUBMISSION
+// ═══════════════════════════════════════
+function openCollectModal(binId) {
+  targetBinForCollect = allBins.find(b => b.id == binId);
+  if (!targetBinForCollect) return;
+
+  currentProofBase64 = null;
+  document.getElementById('modal-bin-name').textContent = `Collect: ${targetBinForCollect.name}`;
+  document.getElementById('modal-bin-sub').textContent = `Ward: ${targetBinForCollect.zone} · Current Fill: ${targetBinForCollect.fill}%`;
+  document.getElementById('modal-driver-name').textContent = window.currentDriver ? window.currentDriver.name : 'Driver';
+  document.getElementById('modal-timestamp').textContent = new Date().toLocaleTimeString();
+
+  document.getElementById('proof-photo-input').value = '';
+  document.getElementById('proof-preview-wrap').style.display = 'none';
+  document.getElementById('btn-submit-proof').disabled = true;
+
+  document.getElementById('collect-modal').classList.add('show');
+}
+
+function closeCollectModal() {
+  document.getElementById('collect-modal').classList.remove('show');
+  targetBinForCollect = null;
+  currentProofBase64 = null;
+}
+
+function handleProofPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+
+  const reader = new FileReader();
+  reader.onerror = () => {
+    showToast("⚠️ Failed to read image file.", "⚠️");
+    input.value = '';
+    document.getElementById('btn-submit-proof').disabled = true;
+  };
+  reader.onload = (e) => {
+    const rawImg = new Image();
+    rawImg.onerror = () => {
+      showToast("⚠️ Corrupted or unsupported image file. Please re-capture photo.", "⚠️");
+      input.value = '';
+      document.getElementById('btn-submit-proof').disabled = true;
+    };
+    rawImg.onload = () => {
+      // Compress using client-side canvas (max 400px, 0.5 JPEG quality)
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const maxDim = 400;
+      let w = rawImg.width, h = rawImg.height;
+      if (w > h && w > maxDim) { h = (h * maxDim) / w; w = maxDim; }
+      else if (h > maxDim) { w = (w * maxDim) / h; h = maxDim; }
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(rawImg, 0, 0, w, h);
+
+      currentProofBase64 = canvas.toDataURL('image/jpeg', 0.5);
+      const sizeKb = (currentProofBase64.length * 0.75 / 1024).toFixed(1);
+
+      document.getElementById('proof-preview-img').src = currentProofBase64;
+      document.getElementById('proof-size-badge').textContent = `✓ Compressed Proof: ${w}×${h}px (~${sizeKb} KB)`;
+      document.getElementById('proof-preview-wrap').style.display = 'block';
+      document.getElementById('btn-submit-proof').disabled = false;
+    };
+    rawImg.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+let isSubmittingProof = false;
+
+async function submitCollectionProof() {
+  if (isSubmittingProof) return;
+  if (!targetBinForCollect || !currentProofBase64) return;
+  
+  isSubmittingProof = true;
+  const btn = document.getElementById('btn-submit-proof');
+  btn.disabled = true;
+  btn.textContent = 'Submitting Proof & Notifying...';
+
+  const bin = targetBinForCollect;
+  const driver = window.currentDriver || { name: 'VMC Driver', email: 'driver@vmc.gov' };
+  const now = Date.now();
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  try {
+    // 1. Update bin document in Firestore
+    if (window.db && window.fbUpdateDoc && window.fbDoc) {
+      await window.fbUpdateDoc(window.fbDoc(window.db, 'bins', String(bin.id)), {
+        fill: 0,
+        lastCollectedPhoto: currentProofBase64,
+        lastCollectedBy: driver.name,
+        lastCollectedAt: now,
+        collectionStatus: 'collected',
+        lastCollected: timeStr
+      });
+    }
+
+    // 2. Query most recent non-flagged report for this bin to find reporting citizen
+    let citizenUserId = null;
+    if (window.db && window.fbCollection && window.fbGetDocs) {
+      try {
+        const repsSnap = await window.fbGetDocs(window.fbCollection(window.db, 'reports'));
+        const matched = [];
+        repsSnap.forEach(d => {
+          const r = d.data();
+          if ((r.binId == bin.id || r.binName === bin.name) && !r.flagged && r.status !== 'flagged' && r.userId) {
+            matched.push({ id: d.id, ...r });
+          }
+        });
+        matched.sort((a,b) => (b.timestamp || b.ts || 0) - (a.timestamp || a.ts || 0));
+        if (matched.length > 0) {
+          citizenUserId = matched[0].userId;
+        }
+      } catch (repErr) {
+        console.warn("Could not query reporting citizen:", repErr);
+      }
+    }
+
+    // 3. Create Notification for the reporting citizen
+    if (citizenUserId && window.db && window.fbAddDoc && window.fbCollection) {
+      try {
+        await window.fbAddDoc(window.fbCollection(window.db, 'notifications'), {
+          userId: citizenUserId,
+          binId: bin.id,
+          binName: bin.name,
+          message: `Aapka report kiya hua dustbin (${bin.name}) collect kar liya gaya hai / Your reported bin at ${bin.name} has been collected.`,
+          timestamp: now,
+          read: false,
+          driverName: driver.name,
+          collectedAt: now
+        });
+        console.log(`Notification sent to citizen UID: ${citizenUserId}`);
+      } catch (notifErr) {
+        console.warn("Notification dispatch notice:", notifErr);
+      }
+    }
+
+    // 4. Update in-memory bin
+    bin.fill = 0;
+    bin.lastCollectedPhoto = currentProofBase64;
+    bin.lastCollectedBy = driver.name;
+    bin.lastCollectedAt = now;
+    bin.collectionStatus = 'collected';
+    bin.lastCollected = timeStr;
+
+    showToast(`✅ Pickup confirmed for ${bin.name}! Citizen notified.`, '🚚');
+    closeCollectModal();
+    updateKPIs();
+    renderBins();
+  } catch (err) {
+    console.error("Error submitting collection proof:", err);
+    alert("Collection submission error: " + err.message);
+  } finally {
+    isSubmittingProof = false;
+    btn.disabled = false;
+    btn.textContent = '✓ Confirm Pickup & Notify';
+  }
+}
+
+// In-page photo lightbox modal handlers (replaces blocked popup window)
+function openPhotoPopup(src, title) {
+  openPhotoLightbox(src, title);
+}
+
+function openPhotoLightbox(src, title) {
+  const lb = document.getElementById('driver-lightbox');
+  const img = document.getElementById('driver-lightbox-img');
+  const t = document.getElementById('driver-lightbox-title');
+  if (t) t.textContent = title ? `Proof: ${title}` : 'Collection Proof';
+  if (img) img.src = src || '';
+  if (lb) lb.classList.add('show');
+}
+
+function closePhotoLightbox() {
+  const lb = document.getElementById('driver-lightbox');
+  if (lb) lb.classList.remove('show');
+  const img = document.getElementById('driver-lightbox-img');
+  if (img) img.src = '';
+}
+
+// Initial render
+updateKPIs();
+renderBins();
+</script>
+</body>
+</html>

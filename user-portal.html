@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EcoRoute AI — Citizen Waste Portal | Vadodara Municipal Corporation</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  DESIGN SYSTEM & TOKENS — ECOROUTE AI CIVIC GREEN PALETTE      ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+:root {
+  --bg:          #F6F9F6;
+  --bg-subtle:   #EDF3ED;
+  --surface:     #FFFFFF;
+  --surface-2:   #F8FAF8;
+  
+  --forest-900:  #081C12;
+  --forest-800:  #0E2A1C;
+  --forest-700:  #153A27;
+  --emerald-600: #059669;
+  --emerald-500: #10B981;
+  --emerald-400: #34D399;
+  --emerald-100: #D1FAE5;
+  --emerald-50:  #ECFDF5;
+  
+  --border:      #E2EAE2;
+  --border-dark: #CFDCCD;
+  --border-focus:#10B981;
+  
+  --text-main:   #0F1E15;
+  --text-muted:  #4B6354;
+  --text-dim:    #768E7F;
+  
+  --green:       #10B981;
+  --green-bg:    #ECFDF5;
+  --green-border:#A7F3D0;
+  
+  --amber:       #D97706;
+  --amber-bg:    #FEF3C7;
+  --amber-border:#FDE68A;
+  
+  --red:         #DC2626;
+  --red-bg:      #FEE2E2;
+  --red-border:  #FECACA;
+  
+  --blue:        #0284C7;
+  --blue-bg:     #E0F2FE;
+  
+  --font-display:'Outfit', sans-serif;
+  --font-body:   'Plus Jakarta Sans', sans-serif;
+  --font-mono:   'JetBrains Mono', monospace;
+  
+  --radius-sm:   8px;
+  --radius-md:   14px;
+  --radius-lg:   20px;
+  --radius-full: 9999px;
+  
+  --shadow-xs:   0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm:   0 2px 8px rgba(14,42,28,0.06);
+  --shadow-md:   0 8px 24px -4px rgba(14,42,28,0.08), 0 2px 6px -1px rgba(0,0,0,0.04);
+  --shadow-lg:   0 16px 36px -6px rgba(14,42,28,0.14), 0 4px 12px -2px rgba(0,0,0,0.05);
+  --shadow-glow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  TOP NAVIGATION / HEADER                                         ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.site-nav {
+  background: linear-gradient(135deg, var(--forest-900) 0%, var(--forest-800) 55%, var(--forest-700) 100%);
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+}
+.nav-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: inherit;
+}
+.brand-logo-icon {
+  width: 42px;
+  height: 42px;
+  background: linear-gradient(135deg, var(--emerald-500), #047857);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 4px 12px rgba(16,185,129,0.35);
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.brand-titles {
+  display: flex;
+  flex-direction: column;
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #FFFFFF;
+}
+.brand-badge {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: var(--emerald-400);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.brand-sub {
+  font-size: 11.5px;
+  color: #9DB4A5;
+  font-weight: 500;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.portal-switch-link {
+  color: #A3BFAD;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: all .15s;
+  display: none;
+}
+@media (min-width: 768px) {
+  .portal-switch-link { display: inline-flex; align-items: center; gap: 6px; }
+}
+.portal-switch-link:hover {
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+}
+
+/* User Auth Widget in Header */
+.auth-widget {
+  display: flex;
+  align-items: center;
+}
+.btn-open-auth {
+  background: linear-gradient(135deg, var(--emerald-500), #059669);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(16,185,129,0.3);
+  transition: all .15s;
+}
+.btn-open-auth:hover {
+  background: #047857;
+  transform: translateY(-1px);
+}
+.user-profile-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.14);
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+}
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--emerald-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #fff;
+  font-weight: 700;
+}
+.user-info-text {
+  text-align: right;
+  line-height: 1.2;
+}
+.auth-user-name {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: #fff;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.auth-user-role {
+  font-size: 10px;
+  color: #A3BFAD;
+}
+.btn-logout-sm {
+  background: rgba(239, 68, 68, 0.15);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: var(--radius-full);
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-logout-sm:hover {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fff;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  HERO CIVIC BANNER                                               ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.hero-banner {
+  background: linear-gradient(180deg, rgba(237,243,237,0.8) 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 28px 24px 24px;
+}
+.hero-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .hero-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.hero-text h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--forest-900);
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+.hero-text p {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  margin-top: 4px;
+  max-width: 640px;
+}
+.hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-dark);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  box-shadow: var(--shadow-xs);
+}
+.hero-chip.active-live {
+  background: var(--emerald-50);
+  border-color: var(--emerald-400);
+  color: var(--emerald-600);
+}
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--emerald-500);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(16,185,129,0.3);
+  animation: pulseLive 1.8s infinite;
+}
+@keyframes pulseLive {
+  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
+  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  LAYOUT GRID: MAIN FLOW (LEFT) + SIDEBAR (RIGHT)                 ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.app-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.portal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .portal-grid {
+    grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr);
+    gap: 28px;
+  }
+}
+
+/* Left Column: Primary Action Flow */
+.main-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Right Column: Sticky Activity & Status */
+.sidebar-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+@media (min-width: 1024px) {
+  .sidebar-flow {
+    position: sticky;
+    top: 90px;
+  }
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  CARDS & CORE SURFACES                                           ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 22px 24px;
+  transition: box-shadow .2s ease, border-color .2s ease;
+  position: relative;
+  overflow: hidden;
+}
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-dark);
+}
+.card-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.step-number-badge {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--forest-800), var(--emerald-600));
+  color: #fff;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(16,185,129,0.25);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.card-titles {
+  display: flex;
+  flex-direction: column;
+}
+.card-heading {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--forest-900);
+  letter-spacing: -0.2px;
+}
+.card-subtext {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  STEP 1: LOCATION, MAP & MODERN BIN SELECTOR GRID                ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.locate-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.btn-locate {
+  background: var(--surface);
+  border: 1.5px solid var(--emerald-500);
+  color: var(--emerald-600);
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all .15s;
+  box-shadow: 0 2px 6px rgba(16,185,129,0.1);
+}
+.btn-locate:hover {
+  background: var(--emerald-50);
+  border-color: var(--emerald-600);
+  transform: translateY(-1px);
+}
+.selected-bin-pill {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.selected-bin-pill strong {
+  color: var(--forest-900);
+}
+
+#map {
+  height: 250px;
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+  border: 1.5px solid var(--border-dark);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.06);
+  z-index: 1;
+}
+
+/* 2-Column Responsive Bin Grid */
+#bin-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+@media (min-width: 600px) {
+  #bin-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+#bin-list::-webkit-scrollbar {
+  width: 6px;
+}
+#bin-list::-webkit-scrollbar-track {
+  background: var(--bg-subtle);
+  border-radius: 4px;
+}
+#bin-list::-webkit-scrollbar-thumb {
+  background: var(--border-dark);
+  border-radius: 4px;
+}
+#bin-list::-webkit-scrollbar-thumb:hover {
+  background: var(--emerald-400);
+}
+
+.bin-pick {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: all .18s ease;
+  position: relative;
+}
+.bin-pick:hover {
+  background: var(--surface);
+  border-color: var(--emerald-400);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16,185,129,0.12);
+}
+.bin-pick.sel {
+  background: var(--emerald-50);
+  border-color: var(--emerald-500);
+  box-shadow: 0 0 0 2px rgba(16,185,129,0.3), 0 4px 12px rgba(16,185,129,0.15);
+}
+.bin-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--forest-900);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bin-pick.sel .bin-name::before {
+  content: "✓";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  background: var(--emerald-500);
+  color: #fff;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+}
+.bin-meta {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zone-pill {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+.bin-dist {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--emerald-600);
+  white-space: nowrap;
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  STEP 2: CITIZEN DETAILS & FORM INPUTS                           ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.form-grid-2col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 600px) {
+  .form-grid-2col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+}
+.form-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--forest-900);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.required-star { color: var(--red); margin-left: 2px; }
+.optional-hint { font-size: 11px; color: var(--text-dim); font-weight: 400; }
+
+.input-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--text-dim);
+  font-size: 14px;
+  pointer-events: none;
+}
+.form-input {
+  width: 100%;
+  padding: 11px 14px 11px 38px;
+  border: 1.5px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  background: var(--surface);
+  color: var(--text-main);
+  transition: all .15s ease;
+}
+.form-input:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-glow);
+  background: #fff;
+}
+.form-input::placeholder {
+  color: #9DB4A5;
+}
+.field-error-msg {
+  color: var(--red);
+  font-size: 11.5px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  STEP 3: CAMERA, DROPZONE & ON-DEVICE AI ESTIMATION              ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.upload-zone {
+  border: 2px dashed var(--border-dark);
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: 30px 20px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 13px;
+  transition: all .2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.upload-zone:hover {
+  border-color: var(--emerald-500);
+  background: var(--emerald-50);
+  color: var(--emerald-600);
+  transform: translateY(-1px);
+}
+.upload-zone-icon {
+  width: 48px;
+  height: 48px;
+  background: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.upload-actions-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.btn-sample {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-dark);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-sample:hover {
+  background: var(--surface);
+  border-color: var(--emerald-400);
+  color: var(--emerald-600);
+}
+
+.preview-wrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-top: 14px;
+  border: 1.5px solid var(--border-dark);
+  box-shadow: var(--shadow-sm);
+  background: #000;
+}
+.preview-wrap img {
+  width: 100%;
+  display: block;
+  max-height: 260px;
+  object-fit: cover;
+}
+
+/* AI Detection Panel */
+.ai-result {
+  background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+  border: 1.5px solid var(--green-border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-top: 14px;
+  display: none;
+  box-shadow: 0 4px 14px rgba(16,185,129,0.12);
+  animation: fadeIn .3s ease;
+}
+.ai-result.show { display: block; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ai-header-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.ai-badge-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--forest-800);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-fill-num {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+.ai-track {
+  height: 10px;
+  background: rgba(255,255,255,0.85);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 8px;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+.ai-fill-bar {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width .5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ai-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  STEP 4: SUBMIT BUTTON & CALLOUT                                 ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.submit-card {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+}
+.btn-submit-main {
+  background: linear-gradient(135deg, var(--emerald-500) 0%, #059669 100%);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 15px 24px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  cursor: pointer;
+  transition: all .2s ease;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+}
+.btn-submit-main:hover:not(:disabled) {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+}
+.btn-submit-main:disabled {
+  background: #D1DED5;
+  color: #8CA395;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.submit-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.check-step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  SIDEBAR: COLLECTION UPDATES & NOTIFICATIONS FEED               ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.notif-card {
+  background: var(--surface);
+  border: 1.5px solid var(--green-border);
+  box-shadow: var(--shadow-sm);
+}
+.unread-badge {
+  background: var(--emerald-500);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.3px;
+  box-shadow: 0 2px 6px rgba(16,185,129,0.3);
+}
+#notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.notif-item {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all .15s ease;
+  position: relative;
+}
+.notif-item:hover {
+  background: #fff;
+  border-color: var(--emerald-400);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-1px);
+}
+.notif-item.unread {
+  background: #F0FDF4;
+  border-left: 4px solid var(--emerald-500);
+  border-color: var(--green-border);
+}
+.notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+.notif-bin-tag {
+  font-weight: 700;
+  color: var(--forest-800);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.notif-msg {
+  font-size: 12.5px;
+  color: var(--text-main);
+  line-height: 1.45;
+}
+.notif-msg.bold {
+  font-weight: 600;
+  color: var(--forest-900);
+}
+.notif-tap-hint {
+  font-size: 10.5px;
+  color: var(--emerald-600);
+  font-weight: 700;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  SIDEBAR: YOUR RECENT REPORTS HISTORY                            ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+#hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.hist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  transition: background .12s;
+}
+.hist-item:hover {
+  background: #fff;
+}
+.hist-info {
+  display: flex;
+  flex-direction: column;
+}
+.hist-name {
+  font-weight: 600;
+  color: var(--forest-900);
+}
+.hist-meta {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.hist-fill {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+/* Civic Trust Info Card */
+.civic-trust-card {
+  background: linear-gradient(135deg, #FAFDF9 0%, #EDF7F0 100%);
+  border: 1px dashed var(--border-dark);
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.trust-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.trust-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.trust-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--emerald-100);
+  color: var(--emerald-600);
+  font-weight: 700;
+  font-size: 9.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  MODALS & TOASTS                                                 ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 28, 18, 0.72);
+  backdrop-filter: blur(8px);
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.show { display: flex; }
+.auth-box {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  max-width: 420px;
+  width: 100%;
+  padding: 28px;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.28);
+  animation: modalPop .22s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid var(--border);
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.auth-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 20px;
+}
+.auth-tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all .15s;
+}
+.auth-tab.active {
+  color: var(--emerald-600);
+  border-bottom-color: var(--emerald-500);
+  font-weight: 700;
+}
+.auth-err {
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  color: var(--red);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  margin-bottom: 14px;
+  display: none;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(20px);
+  background: linear-gradient(135deg, var(--forest-900) 0%, var(--forest-800) 100%);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: all .25s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 90%;
+  z-index: 99999;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.btn-form-action {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  transition: all .15s;
+}
+.btn-form-primary {
+  background: var(--emerald-500);
+  color: #fff;
+}
+.btn-form-primary:hover { background: #059669; }
+.btn-form-cancel {
+  background: transparent;
+  border: 1px solid var(--border-dark);
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+.btn-form-cancel:hover { background: var(--bg-subtle); }
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 24px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  margin-top: 36px;
+}
+.site-footer a { color: var(--emerald-600); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TOP NAVIGATION BAR                                              -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<header class="site-nav">
+  <div class="nav-inner">
+    <a href="/" class="brand-group">
+      <div class="brand-logo-icon">🌿</div>
+      <div class="brand-titles">
+        <div class="brand-name">
+          <span>EcoRoute AI</span>
+          <span class="brand-badge">Citizen</span>
+        </div>
+        <div class="brand-sub">Vadodara Municipal Corporation · Smart Waste Action</div>
+      </div>
+    </a>
+
+    <div class="nav-actions">
+      <a href="/admin" class="portal-switch-link" title="Open Municipal Staff Dashboard">
+        <span>🏛️ Municipal Staff</span>
+      </a>
+      <a href="/driver" class="portal-switch-link" title="Open Driver Portal">
+        <span>🚚 Driver Portal</span>
+      </a>
+
+      <!-- Auth Widget -->
+      <div id="auth-widget" class="auth-widget">
+        <button class="btn-open-auth" id="btn-open-auth" onclick="openAuthModal('login')">
+          <span>👤</span>
+          <span>Sign In</span>
+        </button>
+
+        <div id="user-profile-badge" style="display:none" class="user-profile-badge">
+          <div class="user-avatar">👤</div>
+          <div class="user-info-text">
+            <div id="auth-user-name" class="auth-user-name">Citizen</div>
+            <div class="auth-user-role">Citizen Verified</div>
+          </div>
+          <button class="btn-logout-sm" onclick="handleCitizenSignOut()" title="Sign out of Citizen Account">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- HERO CIVIC BANNER                                               -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="hero-banner">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Smart Waste Reporting Portal</h1>
+      <p>Report overflowing bins in your neighborhood. AI calculates fill level instantly, routing Vadodara Municipal Corporation collection trucks for prompt clearance.</p>
+    </div>
+    <div class="hero-chips">
+      <div class="hero-chip active-live">
+        <span class="pulse-dot"></span>
+        <span>Real-time Firestore Sync</span>
+      </div>
+      <div class="hero-chip">
+        <span>🧠 Edge TensorFlow.js Vision</span>
+      </div>
+      <div class="hero-chip">
+        <span>📍 12 VMC Smart Wards</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- MAIN RESPONSIVE MULTI-COLUMN WORKSPACE                          -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<main class="app-container">
+  <div class="portal-grid">
+
+    <!-- ───────────────────────────────────────────────────────── -->
+    <!-- LEFT COLUMN: PRIMARY CITIZEN REPORTING FLOW               -->
+    <!-- ───────────────────────────────────────────────────────── -->
+    <div class="main-flow">
+
+      <!-- STEP 1: PICK BIN -->
+      <section class="card">
+        <div class="card-header-row">
+          <div class="card-title-group">
+            <div class="step-number-badge">01</div>
+            <div class="card-titles">
+              <h2 class="card-heading">Select Nearby Waste Bin</h2>
+              <p class="card-subtext">Auto-detect the closest bin using your GPS, or pick directly from the interactive map</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="locate-action-bar">
+          <button type="button" class="btn-locate" onclick="useMyLocation()">
+            <span>📍</span>
+            <span>Use My Current Location</span>
+          </button>
+          <div class="selected-bin-pill" id="selected-bin-pill">
+            <span>Active Selection:</span>
+            <strong id="selected-bin-name">Alkapuri Circle (#1)</strong>
+          </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div style="font-size:12px; font-weight:700; color:var(--forest-800); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span>VMC Bin Catalog (Sorted by Proximity)</span>
+          <span style="font-size:11px; color:var(--text-dim); font-weight:400;">Click any card to select</span>
+        </div>
+        <div id="bin-list"></div>
+      </section>
+
+      <!-- STEP 2: YOUR DETAILS -->
+      <section class="card">
+        <div class="card-header-row">
+          <div class="card-title-group">
+            <div class="step-number-badge">02</div>
+            <div class="card-titles">
+              <h2 class="card-heading">Citizen Accountability Details</h2>
+              <p class="card-subtext">Ensures authentic reporting for city cleanliness. Phone is optional and never used for SMS/OTP.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2col">
+          <div class="form-field">
+            <label class="form-label" for="reporter-name">
+              <span>Your Name <span class="required-star">*</span></span>
+            </label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">👤</span>
+              <input type="text" id="reporter-name" class="form-input" placeholder="e.g. Rajesh Patel" required oninput="updateSubmitState()">
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="reporter-phone">
+              <span>Mobile Number</span>
+              <span class="optional-hint">Optional contact</span>
+            </label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">📞</span>
+              <input type="tel" id="reporter-phone" class="form-input" placeholder="e.g. 9876543210 (10 digits)" maxlength="10" oninput="updateSubmitState()">
+            </div>
+            <div id="phone-err" class="field-error-msg" style="display:none">Please enter a valid 10-digit mobile number.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: PHOTO CAPTURE & ON-DEVICE AI ESTIMATION -->
+      <section class="card">
+        <div class="card-header-row">
+          <div class="card-title-group">
+            <div class="step-number-badge">03</div>
+            <div class="card-titles">
+              <h2 class="card-heading">Bin Photo & On-Device AI Fill Estimation</h2>
+              <p class="card-subtext">The client-side vision model estimates waste fill percentage directly inside your browser</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="upload-zone" class="upload-zone" onclick="document.getElementById('photo-input').click()">
+          <div class="upload-zone-icon">📷</div>
+          <div style="font-weight:700; color:var(--forest-800); font-size:14px">Tap to Open Camera / Choose Bin Photo</div>
+          <div style="font-size:11.5px; color:var(--text-dim)">Supported: JPEG, PNG · Compressed client-side (no storage billing)</div>
+        </div>
+
+        <div class="upload-actions-row">
+          <button type="button" id="sample-photo-btn" class="btn-sample" onclick="loadSampleBinPhoto()">
+            <span>⚡</span>
+            <span>Load Demo Photo for Fast Testing</span>
+          </button>
+        </div>
+
+        <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="onPhotoSelected(event)">
+
+        <div id="preview-container"></div>
+
+        <!-- AI DETECTION RESULT PANEL -->
+        <div class="ai-result" id="ai-result">
+          <div class="ai-header-flex">
+            <div class="ai-badge-title">
+              <span>🤖</span>
+              <span>AI Vision Fill Estimation</span>
+            </div>
+            <div class="ai-fill-num" id="ai-fill-num">—</div>
+          </div>
+
+          <div class="ai-track">
+            <div class="ai-fill-bar" id="ai-fill-bar" style="width:0%; background:var(--green)"></div>
+          </div>
+
+          <div class="ai-note" id="ai-note">
+            <span>ℹ️ Analyzing visual texture and clutter density…</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: SUBMIT REPORT -->
+      <section class="card submit-card">
+        <div class="card-header-row">
+          <div class="card-title-group">
+            <div class="step-number-badge">04</div>
+            <div class="card-titles">
+              <h2 class="card-heading">Submit to Municipal Cloud</h2>
+              <p class="card-subtext">Immediately syncs to the Municipal Route Planner and notifies field drivers</p>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-submit-main" id="submit-btn" disabled onclick="submitReport()">
+          <span>✓ Submit Verified Report</span>
+        </button>
+
+        <div class="submit-checklist">
+          <span class="check-step">📍 Bin Selected</span>
+          <span>•</span>
+          <span class="check-step">👤 Name Provided</span>
+          <span>•</span>
+          <span class="check-step">📷 Photo Captured</span>
+          <span>•</span>
+          <span class="check-step">🤖 AI Analyzed</span>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ───────────────────────────────────────────────────────── -->
+    <!-- RIGHT SIDEBAR: REAL-TIME NOTIFICATIONS & REPORTS FEED     -->
+    <!-- ───────────────────────────────────────────────────────── -->
+    <aside class="sidebar-flow">
+
+      <!-- COLLECTION UPDATES CARD -->
+      <div class="card notif-card" id="notifications-card" style="display:none">
+        <div class="card-header-row" style="margin-bottom:10px">
+          <div>
+            <div style="font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--forest-900); display:flex; align-items:center; gap:6px;">
+              <span>🔔 Collection Updates</span>
+              <span id="notif-count-badge" class="unread-badge" style="display:none">0 new</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px">Live confirmations when your reported bins are cleared</div>
+          </div>
+        </div>
+
+        <div id="notif-list"></div>
+      </div>
+
+      <!-- YOUR RECENT REPORTS CARD -->
+      <div class="card" id="history-card" style="display:none">
+        <div class="card-header-row" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--forest-900)">
+              <span>📋 Your Recent Reports</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-muted)">Track submitted reports across this browser</div>
+          </div>
+          <button type="button" onclick="clearMyReportsHistory()" style="background:none; border:1px solid #D0DDD0; padding:2px 8px; border-radius:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">Clear</button>
+        </div>
+
+        <div id="hist-list"></div>
+      </div>
+
+      <!-- CIVIC TRANSPARENCY & WORKFLOW CARD -->
+      <div class="civic-trust-card">
+        <div style="font-weight:700; color:var(--forest-900); display:flex; align-items:center; gap:6px;">
+          <span>🌱</span>
+          <span>EcoRoute Transparency Loop</span>
+        </div>
+        <p style="margin-top:4px; font-size:11.5px; line-height:1.45;">
+          Every report you file triggers a verifiable chain of municipal action:
+        </p>
+        <div class="trust-step-list">
+          <div class="trust-step-item">
+            <div class="trust-dot">1</div>
+            <div><strong>Citizen Reports:</strong> Fill level estimated on-device.</div>
+          </div>
+          <div class="trust-step-item">
+            <div class="trust-dot">2</div>
+            <div><strong>Municipal Plan:</strong> OSRM routes optimized for collection trucks.</div>
+          </div>
+          <div class="trust-step-item">
+            <div class="trust-dot">3</div>
+            <div><strong>Driver Verification:</strong> Driver submits photographic proof upon clearance.</div>
+          </div>
+          <div class="trust-step-item">
+            <div class="trust-dot">4</div>
+            <div><strong>Citizen Notification:</strong> You receive live confirmation in your portal.</div>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div>Vadodara Municipal Corporation · EcoRoute AI Smart Waste Management System</div>
+  <div style="margin-top:4px;">Direct Firestore Integration · No Storage Billing Required · Pure Email/Password Authentication</div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- CITIZEN AUTHENTICATION MODAL                                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="citizen-auth-modal" class="modal-overlay">
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">New Citizen (Sign Up)</div>
+    </div>
+
+    <div id="auth-error" class="auth-err"></div>
+
+    <!-- LOGIN FORM -->
+    <form id="form-citizen-login" onsubmit="onCitizenLoginSubmit(event)">
+      <div style="margin-bottom:14px">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="auth-login-email" class="form-input" style="padding-left:14px" required placeholder="name@example.com">
+      </div>
+      <div style="margin-bottom:18px">
+        <label class="form-label">Password</label>
+        <input type="password" id="auth-login-pass" class="form-input" style="padding-left:14px" required placeholder="••••••••">
+      </div>
+      <button type="submit" id="btn-auth-login" class="btn-form-action btn-form-primary">Sign In to Citizen Portal</button>
+      <button type="button" class="btn-form-action btn-form-cancel" onclick="closeAuthModal()">Cancel</button>
+    </form>
+
+    <!-- SIGN UP FORM -->
+    <form id="form-citizen-signup" style="display:none" onsubmit="onCitizenSignupSubmit(event)">
+      <div style="margin-bottom:12px">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="auth-signup-name" class="form-input" style="padding-left:14px" required placeholder="e.g. Rajesh Patel">
+      </div>
+      <div style="margin-bottom:12px">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="auth-signup-email" class="form-input" style="padding-left:14px" required placeholder="name@example.com">
+      </div>
+      <div style="margin-bottom:18px">
+        <label class="form-label">Create Password <span style="font-size:11px;color:var(--text-dim)">(min 6 characters)</span></label>
+        <input type="password" id="auth-signup-pass" class="form-input" style="padding-left:14px" required minlength="6" placeholder="••••••••">
+      </div>
+      <button type="submit" id="btn-auth-signup" class="btn-form-action btn-form-primary">Create Citizen Account</button>
+      <button type="button" class="btn-form-action btn-form-cancel" onclick="closeAuthModal()">Cancel</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- FIREBASE SDK V10 & APPLICATION SCRIPTS                          -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { 
+  getFirestore, 
+  collection, 
+  addDoc, 
+  doc, 
+  setDoc, 
+  getDoc, 
+  updateDoc, 
+  query, 
+  where, 
+  orderBy, 
+  onSnapshot 
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { 
+  getAuth, 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut, 
+  onAuthStateChanged 
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+window.db = db;
+window.auth = auth;
+window.fbAddDoc = addDoc;
+window.fbCollection = collection;
+window.fbDoc = doc;
+window.fbSetDoc = setDoc;
+window.fbGetDoc = getDoc;
+window.fbUpdateDoc = updateDoc;
+window.fbQuery = query;
+window.fbWhere = where;
+window.fbOrderBy = orderBy;
+window.fbOnSnapshot = onSnapshot;
+
+window.fbCreateUserWithEmailAndPassword = createUserWithEmailAndPassword;
+window.fbSignInWithEmailAndPassword = signInWithEmailAndPassword;
+window.fbSignOut = signOut;
+
+// Auth State Observer
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    window.currentCitizen = user;
+    const btnOpenAuth = document.getElementById('btn-open-auth');
+    const userBadge = document.getElementById('user-profile-badge');
+    if (btnOpenAuth) btnOpenAuth.style.display = 'none';
+    if (userBadge) userBadge.style.display = 'flex';
+    
+    // Fetch user details from Firestore /users/{uid}
+    try {
+      const uSnap = await getDoc(doc(db, "users", user.uid));
+      let cName = user.displayName || user.email.split('@')[0];
+      if (uSnap.exists()) {
+        const uData = uSnap.data();
+        if (uData.name) cName = uData.name;
+      } else {
+        // Auto-heal missing citizen profile in /users/{uid}
+        try {
+          await setDoc(doc(db, "users", user.uid), {
+            uid: user.uid,
+            name: cName,
+            email: user.email || '',
+            role: 'citizen',
+            createdAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          console.warn("Could not auto-create user doc:", err);
+        }
+      }
+      const authUserNameEl = document.getElementById('auth-user-name');
+      if (authUserNameEl) authUserNameEl.textContent = cName;
+      const rNameInput = document.getElementById('reporter-name');
+      if (rNameInput && !rNameInput.value) {
+        rNameInput.value = cName;
+      }
+    } catch (e) {
+      console.warn("Could not fetch user doc:", e);
+      const authUserNameEl = document.getElementById('auth-user-name');
+      if (authUserNameEl) authUserNameEl.textContent = user.email.split('@')[0];
+    }
+
+    // Subscribe to citizen's personal notifications
+    startNotificationsListener(user.uid);
+    renderHistory();
+  } else {
+    window.currentCitizen = null;
+    const btnOpenAuth = document.getElementById('btn-open-auth');
+    const userBadge = document.getElementById('user-profile-badge');
+    const notifCard = document.getElementById('notifications-card');
+    if (btnOpenAuth) btnOpenAuth.style.display = 'flex';
+    if (userBadge) userBadge.style.display = 'none';
+    if (notifCard) notifCard.style.display = 'none';
+    renderHistory();
+  }
+  updateSubmitState();
+});
+</script>
+
+<script>
+// ═══════════════════════════════════════
+//  CITIZEN AUTHENTICATION LOGIC
+// ═══════════════════════════════════════
+let currentAuthTab = 'login';
+let notifUnsub = null;
+
+function openAuthModal(tab = 'login') {
+  switchAuthTab(tab);
+  document.getElementById('auth-error').style.display = 'none';
+  document.getElementById('citizen-auth-modal').classList.add('show');
+}
+
+function closeAuthModal() {
+  document.getElementById('citizen-auth-modal').classList.remove('show');
+}
+
+function switchAuthTab(tab) {
+  currentAuthTab = tab;
+  document.getElementById('auth-error').style.display = 'none';
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('form-citizen-login').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('form-citizen-signup').style.display = tab === 'signup' ? 'block' : 'none';
+}
+
+function showAuthError(msg) {
+  const errDiv = document.getElementById('auth-error');
+  errDiv.textContent = msg;
+  errDiv.style.display = 'block';
+}
+
+async function onCitizenLoginSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('auth-login-email').value.trim();
+  const pass = document.getElementById('auth-login-pass').value;
+  const btn = document.getElementById('btn-auth-login');
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+
+  try {
+    if (!window.auth || !window.fbSignInWithEmailAndPassword) throw new Error("Firebase Auth initializing...");
+    await window.fbSignInWithEmailAndPassword(window.auth, email, pass);
+    document.getElementById('auth-login-pass').value = '';
+    closeAuthModal();
+    toast('✅ Welcome back!');
+  } catch (err) {
+    console.error("Login err:", err);
+    let msg = "Invalid email or password.";
+    if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+      msg = "Incorrect email or password.";
+    } else if (err.message) {
+      msg = err.message;
+    }
+    showAuthError(msg);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In to Citizen Portal';
+  }
+}
+
+async function onCitizenSignupSubmit(e) {
+  e.preventDefault();
+  const name = document.getElementById('auth-signup-name').value.trim();
+  const email = document.getElementById('auth-signup-email').value.trim();
+  const pass = document.getElementById('auth-signup-pass').value;
+  const btn = document.getElementById('btn-auth-signup');
+
+  if (!name) return showAuthError("Please enter your name.");
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
+
+  try {
+    if (!window.auth || !window.fbCreateUserWithEmailAndPassword) throw new Error("Firebase Auth initializing...");
+    const cred = await window.fbCreateUserWithEmailAndPassword(window.auth, email, pass);
+    const uid = cred.user.uid;
+
+    // Create user profile in /users/{uid}
+    if (window.db && window.fbSetDoc && window.fbDoc) {
+      await window.fbSetDoc(window.fbDoc(window.db, "users", uid), {
+        uid: uid,
+        name: name,
+        email: email,
+        phone: '',
+        role: 'citizen'
+      });
+    }
+
+    localStorage.setItem('ecoroute_reporter_name', name);
+    document.getElementById('reporter-name').value = name;
+
+    closeAuthModal();
+    toast('🎉 Account created! Welcome, ' + name);
+  } catch (err) {
+    console.error("Signup err:", err);
+    let msg = err.message || "Failed to create account.";
+    if (err.code === 'auth/email-already-in-use') {
+      msg = "This email is already registered. Please Sign In.";
+    } else if (err.code === 'auth/weak-password') {
+      msg = "Password should be at least 6 characters.";
+    }
+    showAuthError(msg);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Citizen Account';
+  }
+}
+
+async function handleCitizenSignOut() {
+  if (window.auth && window.fbSignOut) {
+    await window.fbSignOut(window.auth);
+  }
+  if (notifUnsub) notifUnsub();
+  toast('👋 You have been signed out');
+}
+
+// ═══════════════════════════════════════
+//  NOTIFICATIONS LISTENER & FEED
+// ═══════════════════════════════════════
+function startNotificationsListener(uid) {
+  if (!window.db || !window.fbOnSnapshot || !window.fbCollection) return;
+  if (notifUnsub) notifUnsub();
+
+  let q;
+  if (window.fbQuery && window.fbWhere) {
+    q = window.fbQuery(window.fbCollection(window.db, "notifications"), window.fbWhere("userId", "==", uid));
+  } else {
+    q = window.fbCollection(window.db, "notifications");
+  }
+
+  notifUnsub = window.fbOnSnapshot(q, (snap) => {
+    const list = [];
+    snap.forEach(d => {
+      const n = d.data();
+      list.push({ id: d.id, ...n });
+    });
+
+    list.sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+    renderNotificationsFeed(list);
+  }, err => {
+    console.warn("Notifications onSnapshot notice:", err);
+  });
+}
+
+function renderNotificationsFeed(notifs) {
+  const card = document.getElementById('notifications-card');
+  const listEl = document.getElementById('notif-list');
+  const countBadge = document.getElementById('notif-count-badge');
+
+  if (!notifs || notifs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+  const unreadCount = notifs.filter(n => !n.read).length;
+
+  if (unreadCount > 0) {
+    countBadge.textContent = `${unreadCount} new`;
+    countBadge.style.display = 'inline-block';
+  } else {
+    countBadge.style.display = 'none';
+  }
+
+  listEl.innerHTML = notifs.map(n => {
+    const isUnread = !n.read;
+    const timeStr = n.timestamp ? new Date(n.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + ', ' + new Date(n.timestamp).toLocaleDateString([], {month:'short', day:'numeric'}) : '';
+    return `
+      <div class="notif-item ${isUnread ? 'unread' : ''}" onclick="markNotificationRead('${n.id}')">
+        <div class="notif-header">
+          <span class="notif-bin-tag">📍 ${n.binName ? n.binName : 'Bin Collection'}</span>
+          <span>${timeStr}</span>
+        </div>
+        <div class="notif-msg ${isUnread ? 'bold' : ''}">${n.message}</div>
+        ${isUnread ? '<div class="notif-tap-hint">● Unread — Click to mark as read</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+async function markNotificationRead(notifId) {
+  if (window.db && window.fbUpdateDoc && window.fbDoc) {
+    try {
+      await window.fbUpdateDoc(window.fbDoc(window.db, "notifications", notifId), {
+        read: true
+      });
+    } catch (e) {
+      console.warn("Could not mark notif read:", e);
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+//  BIN DATA — Vadodara Municipal Corporation
+// ═══════════════════════════════════════
+const bins = [
+  {id:1,  name:"Alkapuri Circle",    lat:22.3119,lng:73.1723, zone:"West"},
+  {id:2,  name:"Sayajigunj Market",  lat:22.3205,lng:73.1851, zone:"Central"},
+  {id:3,  name:"Fatehgunj Road",     lat:22.3302,lng:73.1887, zone:"North"},
+  {id:4,  name:"Railway Station",    lat:22.3167,lng:73.1924, zone:"Central"},
+  {id:5,  name:"Manjalpur Cross",    lat:22.2763,lng:73.1892, zone:"South"},
+  {id:6,  name:"Gotri Road",         lat:22.3382,lng:73.1654, zone:"North"},
+  {id:7,  name:"Khanderao Market",   lat:22.3072,lng:73.1850, zone:"Central"},
+  {id:8,  name:"Productivity Rd",    lat:22.3245,lng:73.1600, zone:"North"},
+  {id:9,  name:"Waghodia Road",      lat:22.3015,lng:73.2050, zone:"East"},
+  {id:10, name:"Old Padra Road",     lat:22.2920,lng:73.1755, zone:"South"},
+  {id:11, name:"Harni Road",         lat:22.3445,lng:73.2012, zone:"East"},
+  {id:12, name:"Sama Road",          lat:22.3350,lng:73.2100, zone:"East"},
+];
+
+let selectedBin = bins[0], userLoc = null, map, userMarker, aiEstimate = null;
+
+function haversine(a,b) {
+  const R=6371, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function initMap() {
+  map = L.map('map',{zoomControl:true,attributionControl:false}).setView([22.3072,73.1812],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+  bins.forEach(b=>{
+    L.circleMarker([b.lat,b.lng],{radius:7,color:'#059669',fillColor:'#10B981',fillOpacity:.9,weight:2})
+      .addTo(map).bindTooltip(`<b>${b.name}</b><br>${b.zone} Zone`,{direction:'top'})
+      .on('click',()=>selectBin(b.id));
+  });
+}
+
+function renderBinList(sortedByDistance) {
+  const list = sortedByDistance || bins;
+  const container = document.getElementById('bin-list');
+  if (!container) return;
+
+  container.innerHTML = list.map(b=>{
+    const dist = userLoc ? haversine(userLoc,b).toFixed(2)+' km' : '';
+    const isSelected = selectedBin && selectedBin.id === b.id;
+    return `
+      <div class="bin-pick ${isSelected ? 'sel' : ''}" onclick="selectBin(${b.id})">
+        <div>
+          <div class="bin-name">${b.name}</div>
+          <div class="bin-meta">
+            <span class="zone-pill">${b.zone}</span>
+            <span>Ward #${b.id}</span>
+          </div>
+        </div>
+        ${dist ? `<div class="bin-dist">${dist}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function selectBin(id) {
+  selectedBin = bins.find(b=>b.id===id);
+  const pillName = document.getElementById('selected-bin-name');
+  if (pillName && selectedBin) {
+    pillName.textContent = `${selectedBin.name} (#${selectedBin.id})`;
+  }
+  renderBinList(userLoc ? [...bins].sort((a,c)=>haversine(userLoc,a)-haversine(userLoc,c)) : null);
+  if (map && selectedBin) {
+    map.setView([selectedBin.lat,selectedBin.lng], 15);
+  }
+  updateSubmitState();
+}
+
+function useMyLocation() {
+  if (!navigator.geolocation) { toast('Geolocation not supported on this device'); return; }
+  toast('📍 Detecting GPS coordinates in Vadodara…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userLoc = {lat:pos.coords.latitude, lng:pos.coords.longitude};
+    if (map) {
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([userLoc.lat,userLoc.lng],{radius:8,color:'#0284C7',fillColor:'#38BDF8',fillOpacity:1,weight:3}).addTo(map);
+      map.setView([userLoc.lat,userLoc.lng],14);
+    }
+    const sorted = [...bins].sort((a,c)=>haversine(userLoc,a)-haversine(userLoc,c));
+    renderBinList(sorted);
+    selectBin(sorted[0].id);
+    toast('✅ Nearest bin selected: '+sorted[0].name);
+  }, ()=>{ toast('⚠️ Location permission denied — select from list below'); }, {timeout:8000});
+}
+
+// ═══════════════════════════════════════
+//  PHOTO + CANVAS COMPRESSION + AI ESTIMATION
+// ═══════════════════════════════════════
+let currentPhotoData = '';
+
+function compressImageToDataUrl(img, maxDim = 400, quality = 0.5) {
+  let width = img.naturalWidth || img.width || 400;
+  let height = img.naturalHeight || img.height || 300;
+
+  if (width > height) {
+    if (width > maxDim) {
+      height = Math.round((height * maxDim) / width);
+      width = maxDim;
+    }
+  } else {
+    if (height > maxDim) {
+      width = Math.round((width * maxDim) / height);
+      height = maxDim;
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, width, height);
+
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+function loadSampleBinPhoto() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160; canvas.height = 120;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0F2A1D';
+  ctx.fillRect(0, 0, 160, 120);
+  ctx.fillStyle = '#10B981';
+  ctx.fillRect(30, 40, 100, 70);
+  ctx.fillStyle = '#E2EAE2';
+  ctx.fillRect(20, 20, 120, 20);
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(45, 10, 70, 30);
+  const dataUrl = canvas.toDataURL('image/png');
+  document.getElementById('preview-container').innerHTML = `<div class="preview-wrap"><img id="preview-img" src="${dataUrl}" alt="Sample Bin"></div>`;
+  const img = new Image();
+  img.onload = async () => {
+    currentPhotoData = compressImageToDataUrl(img);
+    aiEstimate = await estimateFillFromImage(img);
+    showAiResult(aiEstimate);
+    updateSubmitState();
+  };
+  img.src = dataUrl;
+}
+
+function onPhotoSelected(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  if (file.type && !file.type.startsWith('image/')) {
+    toast('⚠️ Please choose a valid image file (JPEG, PNG, WebP).');
+    e.target.value = '';
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
+  document.getElementById('preview-container').innerHTML = `<div class="preview-wrap"><img id="preview-img" src="${url}" alt="Captured Bin"></div>`;
+  const img = new Image();
+  img.onerror = () => {
+    toast('⚠️ Corrupted or unsupported image file. Please re-capture or pick another photo.');
+    document.getElementById('preview-container').innerHTML = '';
+    e.target.value = '';
+    currentPhotoData = '';
+    aiEstimate = null;
+    updateSubmitState();
+  };
+  img.onload = async () => {
+    try {
+      currentPhotoData = compressImageToDataUrl(img);
+      aiEstimate = await estimateFillFromImage(img);
+      showAiResult(aiEstimate);
+      updateSubmitState();
+    } catch (err) {
+      console.error("Inference pipeline error:", err);
+      toast('⚠️ Could not process image. Please try again.');
+    }
+  };
+  img.src = url;
+}
+
+let tmModel = null;
+let tmModelPromise = null;
+
+async function loadTfModel() {
+  if (tmModel) return tmModel;
+  if (!tmModelPromise && typeof tf !== 'undefined') {
+    tmModelPromise = tf.loadLayersModel('/model/model.json').then(m => {
+      tmModel = m;
+      return m;
+    }).catch(err => {
+      console.warn('TF.js loadLayersModel notice, using heuristic fallback:', err);
+      return null;
+    });
+  }
+  return tmModelPromise;
+}
+
+if (typeof tf !== 'undefined') {
+  loadTfModel();
+}
+
+async function estimateFillFromImage(img) {
+  try {
+    if (typeof tf === 'undefined') throw new Error('tf library not available');
+    const model = tmModel || await loadTfModel();
+    if (!model) throw new Error('Model could not be loaded');
+
+    const probabilities = tf.tidy(() => {
+      const tensor = tf.browser.fromPixels(img)
+        .resizeNearestNeighbor([224, 224])
+        .toFloat().div(127.5).sub(1.0).expandDims(0);
+      const prediction = model.predict(tensor);
+      return prediction.dataSync();
+    });
+
+    const pEmpty = probabilities[0] || 0;
+    const pHalf  = probabilities[1] || 0;
+    const pFull  = probabilities[2] || 0;
+    const totalProb = (pEmpty + pHalf + pFull) || 1;
+
+    const weighted = (pEmpty * 10 + pHalf * 50 + pFull * 90) / totalProb;
+    const fill = Number.isFinite(weighted) ? Math.min(100, Math.max(0, Math.round(weighted))) : 50;
+    const maxProb = Math.max(pEmpty, pHalf, pFull);
+    const confidence = maxProb >= 0.7 ? 'high' : maxProb >= 0.45 ? 'medium' : 'low';
+    return { fill, confidence };
+  } catch (err) {
+    return estimateFillFromHeuristic(img);
+  }
+}
+
+function estimateFillFromHeuristic(img) {
+  const canvas = document.createElement('canvas');
+  const size = 100;
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, size, size);
+  const data = ctx.getImageData(0,0,size,size).data;
+  let darkCount = 0, edgeSum = 0, prevLum = null;
+  const total = size*size;
+  for (let i=0;i<data.length;i+=4) {
+    const lum = 0.299*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
+    if (lum < 95) darkCount++;
+    if (prevLum!==null) edgeSum += Math.abs(lum-prevLum);
+    prevLum = lum;
+  }
+  const darkRatio = darkCount/total;
+  const edgeDensity = edgeSum/total;
+  const score = Math.min(97, Math.max(4, Math.round(darkRatio*68 + Math.min(edgeDensity/2.6,32))));
+  const confidence = edgeDensity>6 ? 'high' : edgeDensity>3 ? 'medium' : 'low';
+  return {fill:score, confidence};
+}
+
+function showAiResult(est) {
+  const box = document.getElementById('ai-result');
+  box.classList.add('show');
+  const color = est.fill>=80 ? '#DC2626' : est.fill>=50 ? '#D97706' : '#10B981';
+  const statusLabel = est.fill>=80 ? 'Critical Overflow' : est.fill>=50 ? 'Moderate Fill' : 'Optimal Capacity';
+  
+  const fillNumEl = document.getElementById('ai-fill-num');
+  fillNumEl.textContent = est.fill + '%';
+  fillNumEl.style.color = color;
+  
+  const fillBarEl = document.getElementById('ai-fill-bar');
+  fillBarEl.style.width = est.fill + '%';
+  fillBarEl.style.background = color;
+  
+  document.getElementById('ai-note').innerHTML = `
+    <span>Status: <b>${statusLabel}</b> · Confidence: <b>${est.confidence}</b> · On-device Vision Inference</span>
+  `;
+}
+
+// ═══════════════════════════════════════
+//  SUBMIT REPORT
+// ═══════════════════════════════════════
+function updateSubmitState() {
+  const nameVal = document.getElementById('reporter-name')?.value?.trim() || '';
+  const phoneVal = document.getElementById('reporter-phone')?.value?.trim() || '';
+  const phoneValid = !phoneVal || /^\d{10}$/.test(phoneVal);
+  const phoneErr = document.getElementById('phone-err');
+  if (phoneErr) phoneErr.style.display = (phoneVal && !phoneValid) ? 'block' : 'none';
+
+  const canSubmit = !!(selectedBin && aiEstimate && nameVal && phoneValid);
+  const btn = document.getElementById('submit-btn');
+  if (btn) btn.disabled = !canSubmit;
+}
+
+async function submitReport() {
+  if (!selectedBin || !aiEstimate) return;
+
+  // Check if citizen is signed in
+  if (!window.auth || !window.auth.currentUser) {
+    toast('👤 Please sign in with your email to submit reports');
+    openAuthModal('login');
+    return;
+  }
+
+  const nameInput = document.getElementById('reporter-name');
+  const phoneInput = document.getElementById('reporter-phone');
+  const reporterName = nameInput ? nameInput.value.trim() : '';
+  const reporterPhone = phoneInput ? phoneInput.value.trim() : '';
+
+  if (!reporterName) {
+    toast('⚠️ Please enter your name');
+    if (nameInput) nameInput.focus();
+    return;
+  }
+  if (reporterPhone && !/^\d{10}$/.test(reporterPhone)) {
+    toast('⚠️ Mobile number must be 10 digits');
+    if (phoneInput) phoneInput.focus();
+    return;
+  }
+
+  localStorage.setItem('ecoroute_reporter_name', reporterName);
+
+  const submitBtn = document.getElementById('submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting report to VMC...';
+  }
+
+  try {
+    const now = Date.now();
+    const uid = window.auth.currentUser.uid;
+
+    // MAJ-CP-02: Enforce 800KB payload guard to guarantee well under Firestore 1MB document limit
+    if (currentPhotoData && currentPhotoData.length > 800000) {
+      const previewImg = document.getElementById('preview-img');
+      if (previewImg) {
+        currentPhotoData = compressImageToDataUrl(previewImg, 320, 0.4);
+      }
+      if (currentPhotoData.length > 800000) {
+        toast('⚠️ Photo exceeds maximum allowable size. Please upload a smaller image.');
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '✓ Submit Verified Report'; }
+        return;
+      }
+    }
+
+    const report = {
+      binId: selectedBin.id,
+      binName: selectedBin.name,
+      userId: uid,
+      reporterName: reporterName,
+      reporterPhone: reporterPhone,
+      fill: aiEstimate.fill,
+      confidence: aiEstimate.confidence,
+      photoData: currentPhotoData || '',
+      timestamp: now,
+      ts: now,
+      status: 'pending'
+    };
+
+    if (window.db && window.fbAddDoc && window.fbCollection) {
+      await window.fbAddDoc(window.fbCollection(window.db, 'reports'), report);
+    }
+
+    // MAJ-CP-03: Scope history to logged-in citizen UID to prevent account bleed
+    const historyKey = `ecoroute_my_reports_${uid}`;
+    const mine = JSON.parse(localStorage.getItem(historyKey) || '[]');
+    mine.unshift(report);
+    localStorage.setItem(historyKey, JSON.stringify(mine.slice(0, 10)));
+
+    toast('✅ Report submitted! Thank you for keeping Vadodara clean.');
+    renderHistory();
+    resetForm();
+  } catch (err) {
+    console.error('Error submitting report to Firestore:', err);
+    toast('❌ Submission error: ' + (err.message || 'Please try again'));
+  } finally {
+    if (submitBtn) {
+      updateSubmitState();
+      submitBtn.textContent = '✓ Submit Verified Report';
+    }
+  }
+}
+
+function resetForm() {
+  aiEstimate = null;
+  currentPhotoData = '';
+  document.getElementById('preview-container').innerHTML = '';
+  document.getElementById('ai-result').classList.remove('show');
+  document.getElementById('photo-input').value = '';
+  const phoneErr = document.getElementById('phone-err');
+  if (phoneErr) phoneErr.style.display = 'none';
+  updateSubmitState();
+}
+
+function initReporterName() {
+  const saved = localStorage.getItem('ecoroute_reporter_name');
+  if (saved) {
+    const el = document.getElementById('reporter-name');
+    if (el) el.value = saved;
+  }
+}
+
+function renderHistory() {
+  const uid = window.auth && window.auth.currentUser ? window.auth.currentUser.uid : null;
+  const historyKey = uid ? `ecoroute_my_reports_${uid}` : 'ecoroute_my_reports';
+  const mine = uid ? JSON.parse(localStorage.getItem(historyKey) || '[]') : [];
+  const card = document.getElementById('history-card');
+  const histList = document.getElementById('hist-list');
+  if (!mine.length) {
+    if (card) card.style.display = 'none';
+    return;
+  }
+  if (card) card.style.display = 'block';
+  if (histList) {
+    histList.innerHTML = mine.map(r=>{
+      const color = r.fill>=80?'#DC2626':r.fill>=50?'#D97706':'#10B981';
+      const d = new Date(r.ts);
+      return `
+        <div class="hist-item">
+          <div class="hist-info">
+            <div class="hist-name">${r.binName}</div>
+            <div class="hist-meta">${d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})} · ${d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div>
+          </div>
+          <div class="hist-fill" style="color:${color}">${r.fill}%</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function clearMyReportsHistory() {
+  const uid = window.auth && window.auth.currentUser ? window.auth.currentUser.uid : null;
+  const historyKey = uid ? `ecoroute_my_reports_${uid}` : 'ecoroute_my_reports';
+  localStorage.removeItem(historyKey);
+  renderHistory();
+  toast('✓ Local report history cleared');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), 3400);
+}
+
+// MIN-CP-02: Debounced Map resize and orientation change observer
+let resizeTimer = null;
+function handleViewportChange() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (map) map.invalidateSize();
+  }, 200);
+}
+window.addEventListener('resize', handleViewportChange);
+window.addEventListener('orientationchange', handleViewportChange);
+
+// Initialization
+initMap();
+renderBinList();
+renderHistory();
+initReporterName();
+updateSubmitState();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 560" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <filter id="sh4" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ar4" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="ar4g" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect x="30" y="15" width="890" height="42" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="475" y="42" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">Figure 3.4: Three-Portal Closed-Loop Operational Lifecycle &amp; Photographic Verification</text>
+
+  <!-- STAGE 1: CITIZEN -->
+  <rect x="30" y="80" width="200" height="210" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" filter="url(#sh4)"/>
+  <rect x="30" y="80" width="200" height="35" rx="10" fill="#059669"/>
+  <text x="130" y="103" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">Stage 1: Citizen Report</text>
+  <text x="45" y="135" font-size="10.5" font-weight="bold" fill="#065f46">Citizen Detects Overflow</text>
+  <text x="45" y="155" font-size="9.5" fill="#334155">• Takes photo of overflowing bin</text>
+  <text x="45" y="170" font-size="9.5" fill="#334155">• In-browser TF.js estimates fill %</text>
+  <text x="45" y="185" font-size="9.5" fill="#334155">• Compresses photo via HTML5</text>
+  <text x="45" y="200" font-size="9.5" fill="#334155">• Enters name and mobile number</text>
+  <text x="45" y="215" font-size="9.5" fill="#334155">• Submits to Cloud Firestore</text>
+  <rect x="42" y="240" width="176" height="35" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+  <text x="130" y="262" font-size="9.5" font-weight="bold" fill="#065f46" text-anchor="middle">Status: Pending Verification</text>
+
+  <!-- Arrow Stage 1 to 2 -->
+  <path d="M 230 185 L 265 185" stroke="#059669" stroke-width="2.5" marker-end="url(#ar4g)" fill="none"/>
+
+  <!-- STAGE 2: MUNICIPAL STAFF -->
+  <rect x="270" y="80" width="200" height="210" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" filter="url(#sh4)"/>
+  <rect x="270" y="80" width="200" height="35" rx="10" fill="#1e293b"/>
+  <text x="370" y="103" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">Stage 2: Municipal Review</text>
+  <text x="285" y="135" font-size="10.5" font-weight="bold" fill="#1e293b">Staff Audits Inflow</text>
+  <text x="285" y="155" font-size="9.5" fill="#334155">• Report stream updates live</text>
+  <text x="285" y="170" font-size="9.5" fill="#334155">• Clicks thumbnail to open modal</text>
+  <text x="285" y="185" font-size="9.5" fill="#334155">• Verifies genuine overflow photo</text>
+  <text x="285" y="200" font-size="9.5" fill="#334155">• Clicks "Verify &amp; Update Bin"</text>
+  <text x="285" y="215" font-size="9.5" fill="#334155">• Bin marked "Critical" in GIS</text>
+  <rect x="282" y="240" width="176" height="35" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
+  <text x="370" y="262" font-size="9.5" font-weight="bold" fill="#1e293b" text-anchor="middle">Bin Updated to Critical</text>
+
+  <!-- Arrow Stage 2 to 3 -->
+  <path d="M 470 185 L 505 185" stroke="#1e293b" stroke-width="2.5" marker-end="url(#ar4)" fill="none"/>
+
+  <!-- STAGE 3: DYNAMIC ROUTE OPTIMIZER -->
+  <rect x="510" y="80" width="200" height="210" rx="10" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5" filter="url(#sh4)"/>
+  <rect x="510" y="80" width="200" height="35" rx="10" fill="#7c3aed"/>
+  <text x="610" y="103" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">Stage 3: Dispatch Routing</text>
+  <text x="525" y="135" font-size="10.5" font-weight="bold" fill="#6b21a8">OSRM Engine Sequences</text>
+  <text x="525" y="155" font-size="9.5" fill="#334155">• Gathers all critical due bins</text>
+  <text x="525" y="170" font-size="9.5" fill="#334155">• Computes nearest neighbor TSP</text>
+  <text x="525" y="185" font-size="9.5" fill="#334155">• Requests real road geometry</text>
+  <text x="525" y="200" font-size="9.5" fill="#334155">• Generates driver turn itinerary</text>
+  <text x="525" y="215" font-size="9.5" fill="#334155">• Dispatches to driver queue</text>
+  <rect x="522" y="240" width="176" height="35" rx="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="610" y="262" font-size="9.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Route Dispatched to Driver</text>
+
+  <!-- Arrow Stage 3 to 4 -->
+  <path d="M 710 185 L 745 185" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#ar4)" fill="none"/>
+
+  <!-- STAGE 4: DRIVER CLEARANCE & PROOF -->
+  <rect x="750" y="80" width="170" height="210" rx="10" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5" filter="url(#sh4)"/>
+  <rect x="750" y="80" width="170" height="35" rx="10" fill="#0284c7"/>
+  <text x="835" y="103" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">Stage 4: Collection</text>
+  <text x="760" y="135" font-size="10" font-weight="bold" fill="#0369a1">Driver Arrives on Site</text>
+  <text x="760" y="155" font-size="9" fill="#334155">• Empties overflowing bin</text>
+  <text x="760" y="170" font-size="9" fill="#334155">• Opens clearance modal</text>
+  <text x="760" y="185" font-size="9" fill="#334155">• Takes photo of clean bin</text>
+  <text x="760" y="200" font-size="9" fill="#334155">• Clicks "Confirm Pickup"</text>
+  <text x="760" y="215" font-size="9" fill="#334155">• Resets bin fill to 0%</text>
+  <rect x="758" y="240" width="154" height="35" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+  <text x="835" y="262" font-size="9" font-weight="bold" fill="#0369a1" text-anchor="middle">Photo Proof Uploaded</text>
+
+  <!-- Downward arrow to Stage 5 -->
+  <path d="M 835 290 L 835 340" stroke="#0284c7" stroke-width="2.5" marker-end="url(#ar4)" fill="none"/>
+
+  <!-- STAGE 5: CLOSED-LOOP CITIZEN NOTIFICATION & AUDIT LOG -->
+  <rect x="30" y="345" width="890" height="175" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" filter="url(#sh4)"/>
+  <rect x="30" y="345" width="890" height="35" rx="10" fill="#047857"/>
+  <text x="475" y="368" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">Stage 5: System Verification, Notification Broadcast &amp; Permanent Municipal Audit Log</text>
+
+  <rect x="50" y="395" width="260" height="105" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="180" y="417" font-size="11" font-weight="bold" fill="#065f46" text-anchor="middle">1. Bin Status Reset</text>
+  <text x="65" y="437" font-size="9.5" fill="#334155">• Fill level updated to 0% (Clean)</text>
+  <text x="65" y="453" font-size="9.5" fill="#334155">• Status badge turns Green ('Normal')</text>
+  <text x="65" y="469" font-size="9.5" fill="#334155">• Timestamp of collection recorded</text>
+  <text x="65" y="485" font-size="9.5" fill="#059669">• Removed from Driver Due Queue</text>
+
+  <rect x="345" y="395" width="260" height="105" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="475" y="417" font-size="11" font-weight="bold" fill="#0284c7" text-anchor="middle">2. Citizen Notification Feed</text>
+  <text x="360" y="437" font-size="9.5" fill="#334155">• Document pushed to /notifications</text>
+  <text x="360" y="453" font-size="9.5" fill="#334155">• Citizen Portal updates in real time</text>
+  <text x="360" y="469" font-size="9.5" fill="#334155">• "Bin Cleared: Ramesh Patel (Driver 1)"</text>
+  <text x="360" y="485" font-size="9.5" fill="#0284c7">• Civic trust &amp; participation fostered</text>
+
+  <rect x="640" y="395" width="260" height="105" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="770" y="417" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">3. Municipal Compliance Archive</text>
+  <text x="655" y="437" font-size="9.5" fill="#334155">• Permanent collection log written</text>
+  <text x="655" y="453" font-size="9.5" fill="#334155">• Ready for SLA Swachh Survekshan</text>
+  <text x="655" y="469" font-size="9.5" fill="#334155">• Exportable as standardized CSV</text>
+  <text x="655" y="485" font-size="9.5" fill="#1e293b">• End-to-end accountability achieved</text>
+</svg>
