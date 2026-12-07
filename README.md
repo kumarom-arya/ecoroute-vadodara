@@ -32,14 +32,13 @@ Citizen (user-portal.html) ──► TF.js (/model) ──► Cloud Firestore �
 - **Road Routing:** OSRM Driving API (`router.project-osrm.org`) + Nearest-Neighbor TSP heuristic
 - **Backend & Hosting:** Firebase Authentication (Email/Password), Cloud Firestore (with role-based `firestore.rules`), Firebase Hosting (`firebase.json`)
 
-## Hosting Routes (`firebase.json`)
+## Live Deployed URLs
 
-Configured for Firebase project `ecoroute-vadodara` (`.firebaserc`):
-- `/` -> `user-portal.html` (Citizen Portal)
-- `/admin` -> `municipal-dashboard.html` (Municipal Staff Dashboard)
-- `/driver` -> `driver-portal.html` (Driver Operations Portal)
+Hosted on Firebase Hosting (project `ecoroute-vadodara`, `.firebaserc` / `firebase.json`):
 
-*(Update with your live deployed Firebase Hosting URL after running `firebase deploy`, e.g. `https://ecoroute-vadodara.web.app`.)*
+- **Citizen Portal:** https://ecoroute-vadodara.web.app (also https://ecoroute-vadodara.firebaseapp.com) -> `user-portal.html`
+- **Municipal Admin Dashboard:** https://ecoroute-vadodara.web.app/admin -> `municipal-dashboard.html`
+- **Driver Operations Portal:** https://ecoroute-vadodara.web.app/driver -> `driver-portal.html`
 
 ## Run Locally
 
